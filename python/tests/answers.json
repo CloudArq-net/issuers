@@ -4944,6 +4944,47 @@
     "tenant_kind": "id",
     "tenant_membership": "controlled",
     "anonymous_tokens": "no",
+    "service_account_subject": {
+     "leading_literal": "system:serviceaccount:",
+     "parts": [
+      {
+       "kind": "namespace",
+       "delimiter_after": ":",
+       "characters": [
+        "a-z",
+        "0-9",
+        "-"
+       ],
+       "first_characters": [
+        "a-z",
+        "0-9"
+       ],
+       "last_characters": [
+        "a-z",
+        "0-9"
+       ],
+       "max_length": 63
+      },
+      {
+       "kind": "service_account",
+       "characters": [
+        "a-z",
+        "0-9",
+        "-",
+        "."
+       ],
+       "first_characters": [
+        "a-z",
+        "0-9"
+       ],
+       "last_characters": [
+        "a-z",
+        "0-9"
+       ],
+       "max_length": 253
+      }
+     ]
+    },
     "aws_condition_keys": [
      {
       "key": "amr",

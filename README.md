@@ -114,6 +114,13 @@ digits and the characters `.`, `-` and `_`, from GitHub's sentence on naming a r
 with its OIDC reference's sentence that `@` cannot appear in a repository's name. In both
 `repo:` forms the repository's name follows the owner's `/`.
 
+**`service_account_subject`** — how `sub` names a Kubernetes service account: Amazon EKS's is
+`system:serviceaccount:`, the namespace, a colon and the service account's name, from AWS's
+trust policy, each name with the characters it can hold, start and end with and its greatest
+length from Kubernetes' sentences: a namespace is an RFC 1123 label of at most 63 characters, a
+service account's name a DNS subdomain name of at most 253, and the namespace's first character
+keeps the digits Kubernetes' validation message allows, where its names page says a letter.
+
 **`names_unique_regardless_of_case`** — whether two names that differ only in case are one
 owner. For GitHub it is `unverified`: no GitHub page read says so, and names compare
 exactly.

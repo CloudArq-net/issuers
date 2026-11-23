@@ -266,6 +266,22 @@ def condition_key(k: Mapping[str, Any]) -> dict:
     return out
 
 
+def name_part(p: Mapping[str, Any]) -> dict:
+    """One name of a service account subject as the Go sub-package carries
+    it: its kind and delimiter, and the rule a sentence settles, if one does."""
+    part: dict = {"kind": p["kind"]}
+    if p.get("delimiter_after"):
+        part["delimiter_after"] = p["delimiter_after"]
+    rule = p.get("rule") or {}
+    if rule.get("value") == "verified":
+        for k in ("characters", "first_characters", "last_characters"):
+            if rule.get(k):
+                part[k] = list(rule[k])
+        if rule.get("max_length"):
+            part["max_length"] = rule["max_length"]
+    return part
+
+
 def projection(entry: Mapping[str, Any]) -> dict:
     """The entry as the Go tenancy sub-package carries it: the values a
     classifier reads, with every unverified value, multi-valued claim and claim
@@ -320,6 +336,10 @@ def projection(entry: Mapping[str, Any]) -> dict:
     rc = entry.get("repository_charset") or {}
     if rc.get("value") == "verified" and rc.get("characters"):
         t["repository_name_characters"] = list(rc["characters"])
+    sa = entry.get("service_account_subject") or {}
+    if sa.get("value") == "verified":
+        t["service_account_subject"] = {"leading_literal": sa["leading_literal"],
+                                        "parts": [name_part(p) for p in sa["parts"]]}
     if settled((entry.get("names_unique_regardless_of_case") or {}).get("value")):
         t["names_unique_regardless_of_case"] = entry["names_unique_regardless_of_case"]["value"]
     ak = entry.get("aws_condition_keys") or {}

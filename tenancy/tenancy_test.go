@@ -935,7 +935,7 @@ func TestTheSubPackageCarriesOnlyTheClassifiersFields(t *testing.T) {
 		"tenancy_claims": true, "subject_forms": true, "owner_name_characters": true, "repository_name_characters": true,
 		"names_unique_regardless_of_case": true, "not_tenancy": true, "never_pin": true, "platform": true,
 		"declaration_namespace": true, "aws_condition_keys": true, "aws_identity_provider_control_keys": true,
-		"multi_valued_claims": true,
+		"multi_valued_claims": true, "service_account_subject": true,
 	}
 	for _, e := range doc.Issuers {
 		for k := range e {

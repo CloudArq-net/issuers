@@ -72,6 +72,9 @@ the page, the sentence verbatim, and the date it was read.
   literals whose subjects name no tenant.
 - `owner_charset` and `names_unique_regardless_of_case`: the characters an owner name can
   hold, and whether names that differ only in case are one owner.
+- `service_account_subject`: how `sub` names a Kubernetes service account, as Amazon EKS's
+  `system:serviceaccount:<namespace>:<service account>`, each name with the characters it can
+  hold, start and end with and its greatest length; `tenancy()` carries it for EKS alone.
 - `match` and `tenant_membership`: for an issuer whose URL names its tenant, how to read it,
   and whether the tenant's owner controls who obtains its tokens. Six of the nine patterns
   record that it does, the three clusters on a chain of Kubernetes' and each platform's

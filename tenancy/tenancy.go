@@ -80,6 +80,11 @@ type Issuer struct {
 	// OwnerNameCharacters' form. A character outside it occurs in no
 	// repository's name.
 	RepositoryNameCharacters []string `json:"repository_name_characters,omitempty"`
+	// ServiceAccountSubject is how sub names a Kubernetes service account,
+	// as an issuer whose tokens are a cluster's spells it: a leading literal,
+	// then each name in order with what it can hold. Zero when the census
+	// has not verified it.
+	ServiceAccountSubject ServiceAccountSubject `json:"service_account_subject,omitzero"`
 	// NamesUniqueRegardlessOfCase is "yes" when the vendor documents that two
 	// owners' names never differ only in case.
 	NamesUniqueRegardlessOfCase string `json:"names_unique_regardless_of_case,omitempty"`
@@ -195,6 +200,33 @@ type Part struct {
 	// Kind is "name" or "id".
 	Kind           string `json:"kind"`
 	DelimiterAfter string `json:"delimiter_after"`
+}
+
+// ServiceAccountSubject is a subject of the form LeadingLiteral, then each
+// part's name, each followed by its DelimiterAfter, as
+// system:serviceaccount:<namespace>:<service account>.
+type ServiceAccountSubject struct {
+	LeadingLiteral string     `json:"leading_literal"`
+	Parts          []NamePart `json:"parts"`
+}
+
+// NamePart is one name in a service account subject and the rule a name of
+// its kind follows. The rule's fields are empty when no sentence settles it,
+// and any name may then stand in the part.
+type NamePart struct {
+	// Kind is "namespace" or "service_account".
+	Kind string `json:"kind"`
+	// DelimiterAfter ends the name; empty on the last part, whose name ends
+	// the subject. It is outside Characters, so no name holds it.
+	DelimiterAfter string `json:"delimiter_after,omitempty"`
+	// Characters, FirstCharacters and LastCharacters are single characters
+	// and ranges such as "a-z", in OwnerNameCharacters' form: what a name
+	// can hold, start with and end with.
+	Characters      []string `json:"characters,omitempty"`
+	FirstCharacters []string `json:"first_characters,omitempty"`
+	LastCharacters  []string `json:"last_characters,omitempty"`
+	// MaxLength is the most characters a name can hold.
+	MaxLength int `json:"max_length,omitempty"`
 }
 
 // IssuesAnonymousTokens reports whether the issuer mints tokens to people with
@@ -342,6 +374,16 @@ func (i Issuer) clone() Issuer {
 	i.MultiValuedClaims = slices.Clone(i.MultiValuedClaims)
 	i.OwnerNameCharacters = slices.Clone(i.OwnerNameCharacters)
 	i.RepositoryNameCharacters = slices.Clone(i.RepositoryNameCharacters)
+	if i.ServiceAccountSubject.Parts != nil {
+		parts := make([]NamePart, len(i.ServiceAccountSubject.Parts))
+		for n, p := range i.ServiceAccountSubject.Parts {
+			p.Characters = slices.Clone(p.Characters)
+			p.FirstCharacters = slices.Clone(p.FirstCharacters)
+			p.LastCharacters = slices.Clone(p.LastCharacters)
+			parts[n] = p
+		}
+		i.ServiceAccountSubject.Parts = parts
+	}
 	if i.SubjectForms != nil {
 		forms := make([]SubjectForm, len(i.SubjectForms))
 		for n, f := range i.SubjectForms {

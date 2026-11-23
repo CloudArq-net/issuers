@@ -28,13 +28,14 @@
 // The tenancy fields answer who can hold a token an issuer mints: whether it
 // mints them to people with no account (AnonymousTokens), which claims and
 // subject forms name a tenant (TenancyClaims, SubjectForms, OwnerCharset,
-// RepositoryCharset), which claims look like tenants and are not (NotTenancy),
-// and, for an issuer whose URL names the tenant, how to read it (Match,
-// TenantMembership). AWSConditionKeys and AWSIdentityProviderControls say how
-// AWS reads a trust policy that trusts the issuer. Each value rests on vendor
-// sentences kept beside it as Facts, with their source and the date they were
-// read. Match finds an issuer's entry and its tenant; the tenancy sub-package
-// carries only what a classifier reads.
+// RepositoryCharset), how sub names a Kubernetes service account
+// (ServiceAccountSubject), which claims look like tenants and are not
+// (NotTenancy), and, for an issuer whose URL names the tenant, how to read it
+// (Match, TenantMembership). AWSConditionKeys and AWSIdentityProviderControls
+// say how AWS reads a trust policy that trusts the issuer. Each value rests on
+// vendor sentences kept beside it as Facts, with their source and the date
+// they were read. Match finds an issuer's entry and its tenant; the tenancy
+// sub-package carries only what a classifier reads.
 //
 // Anything nobody confirmed says "unverified". In a tenancy field it means
 // exactly that no vendor sentence establishes the value in this release,
@@ -151,6 +152,7 @@ type Issuer struct {
 	AWSConditionKeys            AWSConditionKeys            `json:"aws_condition_keys"`
 	AWSIdentityProviderControls AWSIdentityProviderControls `json:"aws_identity_provider_controls"`
 	MultiValuedClaims           MultiValuedClaims           `json:"multi_valued_claims"`
+	ServiceAccountSubject       ServiceAccountSubject       `json:"service_account_subject"`
 	// Research keeps the rest of what the tenancy research read for this
 	// entry, as the research recorded it: context a reader checking a value
 	// wants beside it. Every fact inside it carries its source like any other.
@@ -319,6 +321,46 @@ type RepositoryCharset struct {
 	Description string   `json:"description,omitempty"`
 	Evidence    []Fact   `json:"evidence,omitempty"`
 	Context     []Fact   `json:"context,omitempty"`
+}
+
+// ServiceAccountSubject records how sub names a Kubernetes service account:
+// a leading literal, then each part's name and the delimiter after it, as
+// system:serviceaccount:<namespace>:<service account>.
+type ServiceAccountSubject struct {
+	// Value is "verified" or "unverified".
+	Value          string                      `json:"value"`
+	LeadingLiteral string                      `json:"leading_literal,omitempty"`
+	Parts          []ServiceAccountSubjectPart `json:"parts,omitempty"`
+	Evidence       []Fact                      `json:"evidence,omitempty"`
+}
+
+// ServiceAccountSubjectPart is one name in the subject, the delimiter that
+// ends it (none on the last), and the rule a name of its kind follows.
+type ServiceAccountSubjectPart struct {
+	// Kind is "namespace" or "service_account".
+	Kind           string   `json:"kind"`
+	DelimiterAfter string   `json:"delimiter_after,omitempty"`
+	Rule           NameRule `json:"rule"`
+}
+
+// NameRule is what a name can hold, start and end with, and how long it can
+// be, on the vendor's sentences.
+type NameRule struct {
+	// Value is "verified" or "unverified".
+	Value       string `json:"value"`
+	Description string `json:"description,omitempty"`
+	// Characters, FirstCharacters and LastCharacters list single characters
+	// and ranges such as "a-z", as OwnerCharset does.
+	Characters      []string `json:"characters,omitempty"`
+	FirstCharacters []string `json:"first_characters,omitempty"`
+	LastCharacters  []string `json:"last_characters,omitempty"`
+	// MaxLength is the most characters a name can hold.
+	MaxLength int    `json:"max_length,omitempty"`
+	Evidence  []Fact `json:"evidence,omitempty"`
+	// Discrepancy holds the vendor's sentences that disagree with Evidence,
+	// and Note says which reading the rule keeps.
+	Discrepancy []Fact `json:"discrepancy,omitempty"`
+	Note        string `json:"note,omitempty"`
 }
 
 // NameCase records whether owner names are unique regardless of case, which
@@ -614,6 +656,17 @@ func (i Issuer) Tenancy() tenancy.Issuer {
 	}
 	if i.Accounts.Value == "verified" {
 		t.Platform, t.DeclarationNamespace = i.Accounts.Platform, i.Accounts.DeclarationNamespace
+	}
+	if s := i.ServiceAccountSubject; s.Value == "verified" {
+		t.ServiceAccountSubject.LeadingLiteral = s.LeadingLiteral
+		for _, p := range s.Parts {
+			part := tenancy.NamePart{Kind: p.Kind, DelimiterAfter: p.DelimiterAfter}
+			if r := p.Rule; r.Value == "verified" {
+				part.Characters, part.FirstCharacters = slices.Clone(r.Characters), slices.Clone(r.FirstCharacters)
+				part.LastCharacters, part.MaxLength = slices.Clone(r.LastCharacters), r.MaxLength
+			}
+			t.ServiceAccountSubject.Parts = append(t.ServiceAccountSubject.Parts, part)
+		}
 	}
 	return t
 }

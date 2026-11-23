@@ -554,6 +554,11 @@ func facts(e Issuer) map[string][]Fact {
 	add("owner_charset.context", e.OwnerCharset.Context...)
 	add("repository_charset.evidence", e.RepositoryCharset.Evidence...)
 	add("repository_charset.context", e.RepositoryCharset.Context...)
+	add("service_account_subject.evidence", e.ServiceAccountSubject.Evidence...)
+	for _, p := range e.ServiceAccountSubject.Parts {
+		add("service_account_subject."+p.Kind+".evidence", p.Rule.Evidence...)
+		add("service_account_subject."+p.Kind+".discrepancy", p.Rule.Discrepancy...)
+	}
 	add("names_unique_regardless_of_case.evidence", e.NamesUniqueRegardlessOfCase.Evidence...)
 	add("names_unique_regardless_of_case.context", e.NamesUniqueRegardlessOfCase.Context...)
 	m := e.Match
@@ -838,7 +843,8 @@ func TestTheNewFieldsKeepTheirVocabularies(t *testing.T) {
 			"subject_forms": e.SubjectForms.Value, "owner_charset": e.OwnerCharset.Value,
 			"repository_charset": e.RepositoryCharset.Value, "match": e.Match.Value,
 			"accounts": e.Accounts.Value, "aws_condition_keys": e.AWSConditionKeys.Value,
-			"aws_identity_provider_controls": e.AWSIdentityProviderControls.Value} {
+			"aws_identity_provider_controls": e.AWSIdentityProviderControls.Value,
+			"service_account_subject":        e.ServiceAccountSubject.Value} {
 			if !oneOf(v, "verified", "unverified") {
 				t.Errorf("%s: %s value %q", n, field, v)
 			}

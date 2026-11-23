@@ -86,7 +86,7 @@ KEEP = ['name', 'vendor', 'category', 'issuer', 'issuer_pattern', 'tenancy_model
 TENANCY_FIELDS = ['anonymous_tokens', 'tenancy_claims', 'not_tenancy', 'subject_forms', 'owner_charset',
                   'repository_charset', 'names_unique_regardless_of_case', 'match', 'tenant_membership',
                   'built_in', 'accounts', 'aws_condition_keys', 'aws_identity_provider_controls',
-                  'multi_valued_claims']
+                  'multi_valued_claims', 'service_account_subject']
 
 # A field must have one shape across every entry. A field that is a string on
 # one entry and a map on another silently breaks any typed consumer -- Go
@@ -116,6 +116,7 @@ SCOPE = {'owner', 'repository', 'enterprise'}
 # A condition key is multivalued on AWS's sentence, or unverified: AWS's
 # reference for OIDC condition keys says of none that it holds one value.
 MULTIVALUED = {'yes', 'unverified'}
+NAME_KINDS = {'namespace', 'service_account'}
 AWS_DOCS = 'https://docs.aws.amazon.com/'
 
 # What an issuer field holds when it holds no issuer. An entry whose issuer is
@@ -492,6 +493,106 @@ def check_subject_forms(c, s):
                               f"pin and never pin")
 
 
+def check_characters(c, where, chars, missing):
+    """A non-empty list of single characters and ranges such as a-z, in
+    printable ASCII; whether every item is one."""
+    if not isinstance(chars, list) or not chars:
+        c.fail(where, missing)
+        return False
+    good = True
+    for i, x in enumerate(chars):
+        # Printable ASCII only: the Go reader counts bytes where Python
+        # counts characters, and on ASCII the two counts are one.
+        ok = isinstance(x, str) and x.isascii() and x.isprintable() and (
+            len(x) == 1 or len(x) == 3 and x[1] == '-' and x[0] < x[2])
+        if not ok:
+            c.fail(f"{where}[{i}]", f"{x!r} is neither one character nor a range such as a-z, in printable ASCII")
+            good = False
+    return good
+
+
+def in_characters(chars, ch):
+    """Whether the one character ch is in a list check_characters accepts."""
+    return any(x == ch if len(x) == 1 else x[0] <= ch <= x[2] for x in chars)
+
+
+def check_name_rule(c, where, r, delimiter):
+    """What a name of one kind can hold, start and end with, and its greatest
+    length, on the vendor's sentences; the delimiter after the name, if any,
+    must be a character no such name holds, or it would not end the name."""
+    if not c.keys(where, r, {'value', 'description', 'characters', 'first_characters', 'last_characters',
+                             'max_length', 'evidence', 'discrepancy', 'note'}, ['value']):
+        return
+    c.one_of(f'{where}.value', r['value'], LISTED)
+    if 'note' in r:
+        c.text(f'{where}.note', r['note'])
+    if r['value'] != 'verified':
+        for k in ('description', 'characters', 'first_characters', 'last_characters', 'max_length', 'evidence',
+                  'discrepancy'):
+            if k in r:
+                c.fail(where, f"an unverified rule carries {k}")
+        return
+    chars = r.get('characters')
+    readable = check_characters(c, f'{where}.characters', chars, "a verified rule needs its characters")
+    for edge in ('first_characters', 'last_characters'):
+        items = r.get(edge)
+        if check_characters(c, f'{where}.{edge}', items, f"a verified rule needs its {edge}") and readable:
+            for i, x in enumerate(items):
+                if x not in chars:
+                    c.fail(f'{where}.{edge}[{i}]', f"{x!r} is not one of the rule's characters")
+    if 'max_length' not in r:
+        c.fail(where, "a verified rule needs its max_length")
+    elif not (isinstance(r['max_length'], int) and not isinstance(r['max_length'], bool) and r['max_length'] > 0):
+        c.fail(f'{where}.max_length', "must be a whole number above 0")
+    if readable and isinstance(delimiter, str) and len(delimiter) == 1 and in_characters(chars, delimiter):
+        c.fail(f'{where}', f"the delimiter before the next name is {delimiter!r}, and the name it ends can hold "
+                           f"{delimiter!r}")
+    c.text(f'{where}.description', r.get('description'))
+    c.facts(f'{where}.evidence', r.get('evidence'), required=True)
+    c.facts(f'{where}.discrepancy', r.get('discrepancy'))
+
+
+def check_service_account_subject(c, s):
+    """How sub names a Kubernetes service account: a leading literal, then
+    each name in order, every one but the last ended by its delimiter."""
+    w = 'service_account_subject'
+    if not c.keys(w, s, {'value', 'leading_literal', 'parts', 'evidence'}, ['value']):
+        return
+    c.one_of(f'{w}.value', s['value'], LISTED)
+    if s['value'] != 'verified':
+        for k in ('leading_literal', 'parts', 'evidence'):
+            if k in s:
+                c.fail(w, f"an unverified subject carries {k}")
+        return
+    if 'leading_literal' not in s:
+        c.fail(w, "missing 'leading_literal'")
+    else:
+        c.text(f'{w}.leading_literal', s['leading_literal'])
+    c.facts(f'{w}.evidence', s.get('evidence'), required=True)
+    parts = s.get('parts')
+    if not isinstance(parts, list) or not parts:
+        c.fail(f'{w}.parts', "a verified subject needs its parts")
+        return
+    kinds = set()
+    for j, p in enumerate(parts):
+        pw = f'{w}.parts[{j}]'
+        if not c.keys(pw, p, {'kind', 'delimiter_after', 'rule'}, ['kind', 'rule']):
+            continue
+        c.one_of(f'{pw}.kind', p['kind'], NAME_KINDS)
+        if p['kind'] in kinds:
+            c.fail(f'{pw}.kind', f"{p['kind']!r} is given twice")
+        kinds.add(p['kind'])
+        last = j == len(parts) - 1
+        d = p.get('delimiter_after')
+        if last and 'delimiter_after' in p:
+            c.fail(pw, "the last part ends the subject and has no delimiter_after")
+        elif not last and 'delimiter_after' not in p:
+            c.fail(pw, "a part before the last needs its delimiter_after")
+        elif not last and not (isinstance(d, str) and len(d) == 1):
+            c.fail(f'{pw}.delimiter_after', "must be one character")
+        check_name_rule(c, f'{pw}.rule', p['rule'], None if last else d)
+
+
 def check_charset(c, field, o):
     """owner_charset and repository_charset: the characters a name can hold,
     as single characters and ranges, on the vendor's sentences."""
@@ -502,18 +603,7 @@ def check_charset(c, field, o):
         if 'characters' in o:
             c.fail(field, "an unverified set carries characters")
         return
-    chars = o.get('characters')
-    if not isinstance(chars, list) or not chars:
-        c.fail(f'{field}.characters', "a verified set needs its characters")
-    else:
-        for i, x in enumerate(chars):
-            # Printable ASCII only: the Go reader counts bytes where Python
-            # counts characters, and on ASCII the two counts are one.
-            ok = isinstance(x, str) and x.isascii() and x.isprintable() and (
-                len(x) == 1 or len(x) == 3 and x[1] == '-' and x[0] < x[2])
-            if not ok:
-                c.fail(f"{field}.characters[{i}]",
-                       f"{x!r} is neither one character nor a range such as a-z, in printable ASCII")
+    check_characters(c, f'{field}.characters', o.get('characters'), "a verified set needs its characters")
     c.text(f'{field}.description', o.get('description'))
     c.facts(f'{field}.evidence', o.get('evidence'), required=True)
     c.context(f'{field}.context', o.get('context'))
@@ -933,6 +1023,8 @@ def check_entry(e):
         one_valued = {x.get('claim') for x in tc.get('claims') or []
                       if isinstance(x, dict) and x.get('multi_valued') == 'no'} if tc.get('value') == 'verified' else set()
         check_multi_valued_claims(c, e['multi_valued_claims'], one_valued)
+    if 'service_account_subject' in e:
+        check_service_account_subject(c, e['service_account_subject'])
     if 'research' in e:
         c.research('research', e['research'])
     return c.errors

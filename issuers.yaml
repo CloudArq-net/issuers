@@ -65,6 +65,14 @@
 #                           such as a-z. A delimiter outside the set ends the owner.
 #   repository_charset      the characters a repository's name can hold, in owner_charset's shape. A
 #                           character outside the set occurs in no repository's name.
+#   service_account_subject value: verified | unverified, added in v0.3.1. How sub names a Kubernetes
+#                           service account: its leading_literal, then its parts in order, each with
+#                           its kind (namespace | service_account), the delimiter_after that ends it
+#                           (none on the last part, whose name ends the subject) and its rule: the
+#                           characters a name of that kind can hold, the first_characters and
+#                           last_characters it can start and end with, in owner_charset's shape, and
+#                           its max_length. A rule no sentence settles reads {value: unverified}, and
+#                           any name may then stand in its part.
 #   names_unique_regardless_of_case
 #                           value: yes | no | unverified.
 #   match                   for an issuer whose URL names its tenant: issuer_pattern, the
@@ -3017,6 +3025,96 @@ issuers:
         verified_at: '2026-09-27'
         role: 'Kubernetes: a service account token may be requested for several audiences, by repeating kubectl
           create token''s --audience'
+  service_account_subject:
+    value: verified
+    leading_literal: 'system:serviceaccount:'
+    parts:
+    - kind: namespace
+      delimiter_after: ':'
+      rule:
+        value: verified
+        description: an RFC 1123 label, lowercase letters, digits and '-', starting and ending with a letter
+          or a digit, at most 63 characters
+        characters:
+        - a-z
+        - 0-9
+        - '-'
+        first_characters:
+        - a-z
+        - 0-9
+        last_characters:
+        - a-z
+        - 0-9
+        max_length: 63
+        evidence:
+        - source: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/
+          quote: As a result, all namespace names must be valid RFC 1123 DNS labels.
+          verified_at: '2026-11-23'
+          role: 'Kubernetes: a namespace''s name is an RFC 1123 label'
+        - source: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/
+          quote: 'Some resource types require their names to follow the DNS label standard as defined in RFC
+            1123. This means the name must: contain at most 63 characters contain only lowercase alphanumeric
+            characters or ''-'' start with an alphabetic character end with an alphanumeric character'
+          verified_at: '2026-11-23'
+          role: 'Kubernetes''s names page, its RFC 1123 Label Names list as the page renders it: the length,
+            the characters and the last character'
+        - source: https://raw.githubusercontent.com/kubernetes/apimachinery/master/pkg/util/validation/validation.go
+          quote: a lowercase RFC 1123 label must consist of lower case alphanumeric characters or '-', and must
+            start and end with an alphanumeric character
+          verified_at: '2026-11-23'
+          role: 'Kubernetes''s own message for a name that is not an RFC 1123 label, in k8s.io/apimachinery:
+            the first and the last character'
+        discrepancy:
+        - source: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/
+          quote: While RFC 1123 technically allows labels to start with digits, the current Kubernetes implementation
+            requires both RFC 1035 and RFC 1123 labels to start with an alphabetic character.
+          verified_at: '2026-11-23'
+          role: 'the names page''s note: a label starts with a letter'
+        note: Kubernetes's names page says an RFC 1123 label starts with a letter; the message Kubernetes's
+          validation gives for a name that is not one says it starts with a letter or a digit. The rule keeps
+          the wider set, so no reader rules out a namespace that starts with a digit.
+    - kind: service_account
+      rule:
+        value: verified
+        description: a DNS subdomain name, lowercase letters, digits, '-' and '.', starting and ending with a
+          letter or a digit, at most 253 characters
+        characters:
+        - a-z
+        - 0-9
+        - '-'
+        - .
+        first_characters:
+        - a-z
+        - 0-9
+        last_characters:
+        - a-z
+        - 0-9
+        max_length: 253
+        evidence:
+        - source: https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/
+          quote: The name of a ServiceAccount object must be a valid DNS subdomain name.
+          verified_at: '2026-11-23'
+          role: 'Kubernetes: a service account''s name is a DNS subdomain name'
+        - source: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/
+          quote: 'Most resource types require a name that can be used as a DNS subdomain name as defined in
+            RFC 1123. This means the name must: contain no more than 253 characters contain only lowercase
+            alphanumeric characters, ''-'' or ''.'' start with an alphanumeric character end with an
+            alphanumeric character'
+          verified_at: '2026-11-23'
+          role: Kubernetes's names page, its DNS Subdomain Names list as the page renders it
+    evidence:
+    - source: https://docs.aws.amazon.com/eks/latest/userguide/associate-service-account-role.html
+      quote: '"$oidc_provider:sub": "system:serviceaccount:$namespace:$service_account"'
+      verified_at: '2026-11-23'
+      role: 'AWS''s trust policy for a service account: sub is system:serviceaccount:, the namespace, a colon
+        and the service account''s name'
+    - source: https://docs.aws.amazon.com/eks/latest/userguide/associate-service-account-role.html
+      quote: If you want to allow all service accounts within a namespace to use the role, then copy the
+        following contents to your device. Replace StringEquals with StringLike and replace $service_account
+        with *.
+      verified_at: '2026-11-23'
+      role: 'AWS: the service account''s name ends the subject, so * in its place admits every service account
+        of the namespace'
   research:
     population: the cluster's service accounts, as the cluster creates them
     sources:

@@ -38,6 +38,9 @@ read on 2026-09-27:
   whose LICENSE is the MIT License, Copyright (c) Microsoft Corporation.
 - github.com/chainguard-dev/terraform-aws-chainguard-account-association
   (Chainguard): Apache License 2.0, per the repository's LICENSE.
+- raw.githubusercontent.com/kubernetes/apimachinery (Kubernetes source code,
+  The Kubernetes Authors): Apache License 2.0, per the repository's LICENSE,
+  read on 2026-11-23.
 
 Creative Commons Attribution 4.0 International:
 https://creativecommons.org/licenses/by/4.0/
