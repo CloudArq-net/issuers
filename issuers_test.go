@@ -745,7 +745,7 @@ var recorded = map[string]struct {
 	"Spacelift": {map[string]int{"anonymous_tokens": 1, "aws_condition_keys": 4, "match": 1, "tenant_membership": 2},
 		[]string{"population", "sources"}},
 	"Amazon EKS (Kubernetes service account issuer / IRSA)": {map[string]int{"anonymous_tokens": 1,
-		"aws_condition_keys": 4, "match": 2, "multi_valued_claims": 2,
+		"aws_condition_keys": 4, "match": 2, "multi_valued_claims": 2, "service_account_subject": 8,
 		"tenant_membership": 8}, []string{"population", "sources"}},
 	"Azure Kubernetes Service (AKS workload identity)": {map[string]int{"anonymous_tokens": 3,
 		"aws_condition_keys": 4, "match": 2, "multi_valued_claims": 2,
@@ -993,7 +993,7 @@ func TestEveryEntrySaysWhetherItWasResearched(t *testing.T) {
 	}
 	fields := []string{"anonymous_tokens", "tenancy_claims", "not_tenancy", "subject_forms", "owner_charset",
 		"repository_charset", "names_unique_regardless_of_case", "match", "tenant_membership", "built_in", "accounts",
-		"aws_condition_keys", "aws_identity_provider_controls"}
+		"aws_condition_keys", "aws_identity_provider_controls", "service_account_subject"}
 	var inRelease []string
 	unresearched := 0
 	for _, e := range doc.Issuers {
@@ -1325,6 +1325,178 @@ func TestAWSChecksGitHubsTrustPoliciesOnlyWhenSaved(t *testing.T) {
 	if carried != 1 {
 		t.Errorf("%d entries of the tenancy sub-package carry the keys AWS checks; the census verifies GitHub's alone",
 			carried)
+	}
+}
+
+// An EKS token's sub names one service account: AWS's trust policy spells it
+// system:serviceaccount:, the namespace, a colon and the account's name, and
+// Kubernetes says what each name can hold. The census records both, every
+// other entry holds it unverified, and the tenancy sub-package carries the
+// literal, the delimiter and each name's characters, edges and length.
+func TestEKSNamesItsServiceAccountInSub(t *testing.T) {
+	const eks = "Amazon EKS (Kubernetes service account issuer / IRSA)"
+	type rule struct {
+		Value           string   `json:"value"`
+		Description     string   `json:"description"`
+		Characters      []string `json:"characters"`
+		FirstCharacters []string `json:"first_characters"`
+		LastCharacters  []string `json:"last_characters"`
+		MaxLength       int      `json:"max_length"`
+		Evidence        []Fact   `json:"evidence"`
+		Discrepancy     []Fact   `json:"discrepancy"`
+		Note            string   `json:"note"`
+	}
+	type part struct {
+		Kind           string `json:"kind"`
+		DelimiterAfter string `json:"delimiter_after"`
+		Rule           rule   `json:"rule"`
+	}
+	type subject struct {
+		Value          string `json:"value"`
+		LeadingLiteral string `json:"leading_literal"`
+		Parts          []part `json:"parts"`
+		Evidence       []Fact `json:"evidence"`
+	}
+	const (
+		aws        = "https://docs.aws.amazon.com/eks/latest/userguide/associate-service-account-role.html"
+		namespaces = "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/"
+		names      = "https://kubernetes.io/docs/concepts/overview/working-with-objects/names/"
+		accounts   = "https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/"
+		validation = "https://raw.githubusercontent.com/kubernetes/apimachinery/master/pkg/util/validation/validation.go"
+	)
+	// Each list of sentences, by the page it is read on, as the census must
+	// quote it.
+	sentences := map[string]map[string]string{
+		"evidence": {
+			`"$oidc_provider:sub": "system:serviceaccount:$namespace:$service_account"`: aws,
+			"If you want to allow all service accounts within a namespace to use the role, then copy the following " +
+				"contents to your device. Replace StringEquals with StringLike and replace $service_account with *.": aws,
+		},
+		"namespace": {
+			"As a result, all namespace names must be valid RFC 1123 DNS labels.": namespaces,
+			"Some resource types require their names to follow the DNS label standard as defined in RFC 1123. This " +
+				"means the name must: contain at most 63 characters contain only lowercase alphanumeric characters or " +
+				"'-' start with an alphabetic character end with an alphanumeric character": names,
+			"a lowercase RFC 1123 label must consist of lower case alphanumeric characters or '-', and must start and " +
+				"end with an alphanumeric character": validation,
+		},
+		"namespace discrepancy": {
+			"While RFC 1123 technically allows labels to start with digits, the current Kubernetes implementation " +
+				"requires both RFC 1035 and RFC 1123 labels to start with an alphabetic character.": names,
+		},
+		"service_account": {
+			"The name of a ServiceAccount object must be a valid DNS subdomain name.": accounts,
+			"Most resource types require a name that can be used as a DNS subdomain name as defined in RFC 1123. " +
+				"This means the name must: contain no more than 253 characters contain only lowercase alphanumeric " +
+				"characters, '-' or '.' start with an alphanumeric character end with an alphanumeric character": names,
+		},
+	}
+	quotes := func(where string, fs []Fact) {
+		t.Helper()
+		want := sentences[where]
+		got := map[string]string{}
+		for _, f := range fs {
+			if f.VerifiedAt != "2026-11-23" || f.Role == "" {
+				t.Errorf("%s: a sentence read on another day, or with no role: %+v", where, f)
+			}
+			got[f.Quote] = f.Source
+		}
+		if !reflect.DeepEqual(got, want) || len(fs) != len(want) {
+			t.Errorf("%s quotes\n  %q\nwant\n  %q", where, got, want)
+		}
+	}
+	var doc struct {
+		Issuers []map[string]json.RawMessage `json:"issuers"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, e := range doc.Issuers {
+		var name string
+		if err := json.Unmarshal(e["name"], &name); err != nil {
+			t.Fatal(err)
+		}
+		if name != eks {
+			if string(e["service_account_subject"]) != `{"value":"unverified"}` {
+				t.Errorf("%s: service_account_subject reads %s; the census verifies EKS's alone", name, e["service_account_subject"])
+			}
+			continue
+		}
+		found = true
+		var s subject
+		if err := json.Unmarshal(e["service_account_subject"], &s); err != nil {
+			t.Fatalf("%s service_account_subject: %v", eks, err)
+		}
+		if s.Value != "verified" || s.LeadingLiteral != "system:serviceaccount:" || len(s.Parts) != 2 {
+			t.Fatalf("EKS's subject is %q led by %q in %d parts; AWS's trust policy prints system:serviceaccount:, "+
+				"a namespace and a service account", s.Value, s.LeadingLiteral, len(s.Parts))
+		}
+		quotes("evidence", s.Evidence)
+		ns, sa := s.Parts[0], s.Parts[1]
+		if ns.Kind != "namespace" || ns.DelimiterAfter != ":" || sa.Kind != "service_account" || sa.DelimiterAfter != "" {
+			t.Errorf("EKS's parts are %q then %q, delimited by %q and %q; want namespace, a colon, then service_account",
+				ns.Kind, sa.Kind, ns.DelimiterAfter, sa.DelimiterAfter)
+		}
+		for _, c := range []struct {
+			p                 part
+			chars, first, end []string
+			max               int
+		}{
+			{ns, []string{"a-z", "0-9", "-"}, []string{"a-z", "0-9"}, []string{"a-z", "0-9"}, 63},
+			{sa, []string{"a-z", "0-9", "-", "."}, []string{"a-z", "0-9"}, []string{"a-z", "0-9"}, 253},
+		} {
+			r := c.p.Rule
+			if r.Value != "verified" || !slices.Equal(r.Characters, c.chars) || !slices.Equal(r.FirstCharacters, c.first) ||
+				!slices.Equal(r.LastCharacters, c.end) || r.MaxLength != c.max || r.Description == "" {
+				t.Errorf("%s: %q %q, first %q, last %q, at most %d; Kubernetes's sentences give %q, first %q, last %q, "+
+					"at most %d", c.p.Kind, r.Value, r.Characters, r.FirstCharacters, r.LastCharacters, r.MaxLength,
+					c.chars, c.first, c.end, c.max)
+			}
+			quotes(c.p.Kind, r.Evidence)
+		}
+		quotes("namespace discrepancy", ns.Rule.Discrepancy)
+		if ns.Rule.Note == "" || len(sa.Rule.Discrepancy) != 0 {
+			t.Errorf("the namespace's first characters need a note on the discrepancy, and the service account's "+
+				"rule has none: %q, %d", ns.Rule.Note, len(sa.Rule.Discrepancy))
+		}
+	}
+	if !found {
+		t.Fatal("no census entry " + eks)
+	}
+	var sub struct {
+		Issuers []map[string]json.RawMessage `json:"issuers"`
+	}
+	readJSON(t, "tenancy/tenancy.json", &sub)
+	want := `{"leading_literal":"system:serviceaccount:","parts":[` +
+		`{"kind":"namespace","delimiter_after":":","characters":["a-z","0-9","-"],"first_characters":["a-z","0-9"],` +
+		`"last_characters":["a-z","0-9"],"max_length":63},` +
+		`{"kind":"service_account","characters":["a-z","0-9","-","."],"first_characters":["a-z","0-9"],` +
+		`"last_characters":["a-z","0-9"],"max_length":253}]}`
+	carried := 0
+	for _, e := range sub.Issuers {
+		var name string
+		if err := json.Unmarshal(e["name"], &name); err != nil {
+			t.Fatal(err)
+		}
+		b, ok := e["service_account_subject"]
+		if !ok {
+			continue
+		}
+		carried++
+		var got, wanted any
+		if err := json.Unmarshal(b, &got); err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal([]byte(want), &wanted); err != nil {
+			t.Fatal(err)
+		}
+		if name != eks || !reflect.DeepEqual(got, wanted) {
+			t.Errorf("the tenancy sub-package carries %s's service account subject as %s; want %s for EKS alone", name, b, want)
+		}
+	}
+	if carried != 1 {
+		t.Errorf("%d entries of the tenancy sub-package carry a service account subject; the census verifies EKS's alone", carried)
 	}
 }
 

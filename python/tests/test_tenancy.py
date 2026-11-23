@@ -35,7 +35,8 @@ RESEARCHED = {
 }
 TENANCY_FIELDS = ("anonymous_tokens", "tenancy_claims", "not_tenancy", "subject_forms", "owner_charset",
                   "repository_charset", "names_unique_regardless_of_case", "match", "tenant_membership", "built_in",
-                  "accounts", "aws_condition_keys", "aws_identity_provider_controls", "multi_valued_claims")
+                  "accounts", "aws_condition_keys", "aws_identity_provider_controls", "multi_valued_claims",
+                  "service_account_subject")
 
 
 def match_key(entry):
@@ -975,3 +976,59 @@ def test_the_entries_once_sourced_to_a_survey_rest_on_pages():
         assert "source" not in e and e["evidence"][identity] and e["evidence"]["tenancy_model"], key
         assert e["verified_at"] == "2026-09-27", key
     assert examined == len(NINE), f"examined {examined} of the {len(NINE)} entries"
+
+
+EKS = "Amazon EKS (Kubernetes service account issuer / IRSA)"
+EKS_SUBJECT = {
+    "leading_literal": "system:serviceaccount:",
+    "parts": [
+        {"kind": "namespace", "delimiter_after": ":", "characters": ["a-z", "0-9", "-"],
+         "first_characters": ["a-z", "0-9"], "last_characters": ["a-z", "0-9"], "max_length": 63},
+        {"kind": "service_account", "characters": ["a-z", "0-9", "-", "."], "first_characters": ["a-z", "0-9"],
+         "last_characters": ["a-z", "0-9"], "max_length": 253},
+    ],
+}
+
+
+def test_eks_names_its_service_account_in_sub():
+    """AWS's trust policy spells an EKS token's sub system:serviceaccount:, the
+    namespace, a colon and the account's name; Kubernetes says what each name
+    can hold. The census records it for EKS alone, on those sentences, and the
+    package's tenancy answer carries it as the Go sub-package does."""
+    eks = by_name(EKS)
+    s = eks["service_account_subject"]
+    assert s["value"] == "verified" and s["leading_literal"] == "system:serviceaccount:"
+    assert [(p["kind"], p.get("delimiter_after")) for p in s["parts"]] == [("namespace", ":"), ("service_account", None)]
+    assert {f["quote"] for f in s["evidence"]} == {
+        '"$oidc_provider:sub": "system:serviceaccount:$namespace:$service_account"',
+        "If you want to allow all service accounts within a namespace to use the role, then copy the following "
+        "contents to your device. Replace StringEquals with StringLike and replace $service_account with *.",
+    }
+    ns, sa = (p["rule"] for p in s["parts"])
+    assert (ns["max_length"], sa["max_length"]) == (63, 253)
+    assert ns["first_characters"] == sa["first_characters"] == ["a-z", "0-9"]
+    assert [f["quote"] for f in ns["discrepancy"]] == [
+        "While RFC 1123 technically allows labels to start with digits, the current Kubernetes implementation "
+        "requires both RFC 1035 and RFC 1123 labels to start with an alphabetic character."]
+    assert "The name of a ServiceAccount object must be a valid DNS subdomain name." in [f["quote"] for f in sa["evidence"]]
+    for f in s["evidence"] + ns["evidence"] + ns["discrepancy"] + sa["evidence"]:
+        assert f["verified_at"] == "2026-11-23" and f["source"].startswith("https://") and f["role"], f
+    assert ci.tenancy(eks)["service_account_subject"] == EKS_SUBJECT
+    for e in ci.issuers():
+        if e["name"] != EKS:
+            assert e["service_account_subject"] == {"value": "unverified"}, e["name"]
+            assert "service_account_subject" not in ci.tenancy(e), e["name"]
+
+
+def test_an_unverified_name_rule_reaches_the_tenancy_answer_as_its_part_alone():
+    """A part whose rule no sentence settles keeps its kind and delimiter and
+    nothing else, so a reader lets any name through it."""
+    entry = {"name": "x", "service_account_subject": {
+        "value": "verified", "leading_literal": "system:serviceaccount:",
+        "parts": [{"kind": "namespace", "delimiter_after": ":", "rule": {"value": "unverified"}},
+                  {"kind": "service_account", "rule": {"value": "unverified"}}]}}
+    assert ci.tenancy(entry)["service_account_subject"] == {
+        "leading_literal": "system:serviceaccount:",
+        "parts": [{"kind": "namespace", "delimiter_after": ":"}, {"kind": "service_account"}]}
+    entry["service_account_subject"] = {"value": "unverified"}
+    assert "service_account_subject" not in ci.tenancy(entry)

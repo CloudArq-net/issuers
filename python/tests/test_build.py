@@ -49,7 +49,8 @@ UNREAD_KEY = {"key": "org/number", "claim": "unverified", "table_claim": "org:nu
               "why": "the issuer's own page prints the number inside an org claim", "multivalued": "unverified"}
 TENANCY_FIELDS = ("anonymous_tokens", "tenancy_claims", "not_tenancy", "subject_forms", "owner_charset",
                   "names_unique_regardless_of_case", "match", "tenant_membership", "built_in", "accounts",
-                  "aws_condition_keys", "aws_identity_provider_controls", "multi_valued_claims")
+                  "aws_condition_keys", "aws_identity_provider_controls", "multi_valued_claims",
+                  "service_account_subject")
 
 # Python raises on any file it reads or writes in the locale's encoding when
 # run this way, so a build that forgot to say UTF-8 fails here, whatever the
@@ -488,6 +489,88 @@ REFUSALS = {
     "a misspelt key on a multi-valued claim": (put(f"{SHARED}.multi_valued_claims.claims.0", "evidnce", [fact()]),
                                                "unknown key 'evidnce'"),
 }
+
+
+def service_account_subject():
+    """A subject naming a Kubernetes service account, as the per-tenant entry
+    may carry one: a namespace rule settled by a sentence, and the account's
+    rule by none."""
+    return {"value": "verified", "leading_literal": "system:serviceaccount:", "evidence": [fact()],
+            "parts": [{"kind": "namespace", "delimiter_after": ":",
+                       "rule": {"value": "verified", "description": "lower-case letters, digits and dashes",
+                                "characters": ["a-z", "0-9", "-"], "first_characters": ["a-z", "0-9"],
+                                "last_characters": ["a-z", "0-9"], "max_length": 63, "evidence": [fact()],
+                                "discrepancy": [fact()], "note": "a second page starts it with a letter"}},
+                      {"kind": "service_account", "rule": {"value": "unverified"}}]}
+
+
+def subject(change=None):
+    """The per-tenant entry with a service account subject, changed by change."""
+    def apply(doc):
+        doc["issuers"][1]["service_account_subject"] = s = service_account_subject()
+        if change:
+            change(s)
+    return apply
+
+
+NAMESPACE_RULE = lambda s: s["parts"][0]["rule"]  # noqa: E731
+
+SUBJECT_REFUSALS = {
+    "an unverified subject carrying parts": (subject(lambda s: s.update(value="unverified")),
+                                             "an unverified subject carries leading_literal"),
+    "a subject with no leading literal": (subject(lambda s: s.pop("leading_literal")), "missing 'leading_literal'"),
+    "a subject with nothing behind it": (subject(lambda s: s.pop("evidence")), "non-empty list of facts"),
+    "a subject resting on an observation": (subject(lambda s: s.update(evidence=[OBSERVATION])), SETTLES_NOTHING),
+    "a subject with no parts": (subject(lambda s: s.update(parts=[])), "a verified subject needs its parts"),
+    "a part of no known kind": (subject(lambda s: s["parts"][0].update(kind="pod")), "'pod' is not one of"),
+    "a kind given twice": (subject(lambda s: s["parts"][1].update(kind="namespace")), "'namespace' is given twice"),
+    "a part before the last with no delimiter": (subject(lambda s: s["parts"][0].pop("delimiter_after")),
+                                                  "a part before the last needs its delimiter_after"),
+    "a last part with a delimiter": (subject(lambda s: s["parts"][1].update(delimiter_after=":")),
+                                     "the last part ends the subject and has no delimiter_after"),
+    "a delimiter of two characters": (subject(lambda s: s["parts"][0].update(delimiter_after="::")),
+                                      "must be one character"),
+    "a delimiter the name can hold": (subject(lambda s: s["parts"][0].update(delimiter_after="-")),
+                                      "the name it ends can hold '-'"),
+    "a part with no rule": (subject(lambda s: s["parts"][1].pop("rule")), "missing 'rule'"),
+    "an unverified rule carrying characters": (subject(lambda s: s["parts"][1]["rule"].update(characters=["a-z"])),
+                                               "an unverified rule carries characters"),
+    "a verified rule with no length": (subject(lambda s: NAMESPACE_RULE(s).pop("max_length")),
+                                       "a verified rule needs its max_length"),
+    "a length that is not a whole number above 0": (subject(lambda s: NAMESPACE_RULE(s).update(max_length=0)),
+                                                    "must be a whole number above 0"),
+    "a length written as a truth value": (subject(lambda s: NAMESPACE_RULE(s).update(max_length=True)),
+                                          "must be a whole number above 0"),
+    "a first character outside the name's": (subject(lambda s: NAMESPACE_RULE(s).update(first_characters=["A-Z"])),
+                                             "'A-Z' is not one of the rule's characters"),
+    "a last character outside ASCII": (subject(lambda s: NAMESPACE_RULE(s).update(last_characters=["é"])),
+                                       "neither one character nor a range"),
+    "a verified rule with nothing behind it": (subject(lambda s: NAMESPACE_RULE(s).pop("evidence")),
+                                               "non-empty list of facts"),
+    "a rule with a misspelt key": (subject(lambda s: NAMESPACE_RULE(s).update(max_lenght=63)),
+                                   "unknown key 'max_lenght'"),
+}
+REFUSALS.update(SUBJECT_REFUSALS)
+
+
+def test_a_service_account_subject_reaches_the_sub_package(tmp_path):
+    """The census carries the subject as the YAML writes it, and the
+    sub-package carries the literal and each part's kind and delimiter, with
+    the characters, edges and length of a rule a sentence settles."""
+    doc = valid_census()
+    subject()(doc)
+    status, err, tree = build(tmp_path, doc)
+    assert status == 0, err
+    census = json.loads((tree / "issuers.json").read_text(encoding="utf-8"))["issuers"]
+    assert census[1]["service_account_subject"] == service_account_subject()
+    assert census[0]["service_account_subject"] == {"value": "unverified"}
+    sub = json.loads((tree / "tenancy" / "tenancy.json").read_text(encoding="utf-8"))["issuers"]
+    assert sub[1]["service_account_subject"] == {
+        "leading_literal": "system:serviceaccount:",
+        "parts": [{"kind": "namespace", "delimiter_after": ":", "characters": ["a-z", "0-9", "-"],
+                   "first_characters": ["a-z", "0-9"], "last_characters": ["a-z", "0-9"], "max_length": 63},
+                  {"kind": "service_account"}]}
+    assert "service_account_subject" not in sub[0] and "service_account_subject" not in sub[2]
 
 
 @pytest.mark.parametrize("name", REFUSALS)
