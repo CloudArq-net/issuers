@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.3.1
+
+- **EKS service account subjects.** `service_account_subject` records how `sub` names a
+  Kubernetes service account: Amazon EKS's leads with `system:serviceaccount:`, then the
+  namespace and a colon, then the service account's name, on AWS's trust policy and its
+  sentence that `*` in the service account's place admits every service account of the
+  namespace. Each name carries its `rule`, on Kubernetes' sentences: a namespace holds a-z, 0-9
+  and `-`, starts and ends with a letter or digit, and is at most 63 characters; a service
+  account's name also holds `.` and is at most 253. Kubernetes' names page says a label starts
+  with a letter, and the message Kubernetes' validation gives says a letter or a digit; the
+  namespace's rule keeps the wider set and the names page's sentence as its discrepancy. Every
+  other entry holds `unverified`. The `tenancy` package carries the literal, the delimiter and
+  each rule as `service_account_subject`.
+
 ## v0.3.0
 
 - **Repository characters.** `repository_charset` records the characters a repository's name
