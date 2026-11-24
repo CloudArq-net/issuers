@@ -3069,10 +3069,11 @@ issuers:
           quote: While RFC 1123 technically allows labels to start with digits, the current Kubernetes implementation
             requires both RFC 1035 and RFC 1123 labels to start with an alphabetic character.
           verified_at: '2026-11-23'
-          role: 'the names page''s note: a label starts with a letter'
-        note: Kubernetes's names page says an RFC 1123 label starts with a letter; the message Kubernetes's
-          validation gives for a name that is not one says it starts with a letter or a digit. The rule keeps
-          the wider set, so no reader rules out a namespace that starts with a digit.
+          role: 'the names page''s note under its RFC 1035 Label Names heading: a label starts with a letter'
+        note: Kubernetes's names page says an RFC 1123 label starts with a letter twice, in the list under its
+          RFC 1123 Label Names heading and in the note under its RFC 1035 Label Names heading; the message
+          Kubernetes's validation gives for a name that is not one says it starts with a letter or a digit. The
+          rule keeps the wider set, so no reader rules out a namespace that starts with a digit.
     - kind: service_account
       rule:
         value: verified
