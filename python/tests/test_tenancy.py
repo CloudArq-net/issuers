@@ -1008,11 +1008,15 @@ def test_eks_names_its_service_account_in_sub():
     assert (ns["max_length"], sa["max_length"]) == (63, 253)
     assert ns["first_characters"] == sa["first_characters"] == ["a-z", "0-9"]
     assert [f["quote"] for f in ns["discrepancy"]] == [
+        "start with an alphabetic character",
         "While RFC 1123 technically allows labels to start with digits, the current Kubernetes implementation "
         "requires both RFC 1035 and RFC 1123 labels to start with an alphabetic character."]
     assert "The name of a ServiceAccount object must be a valid DNS subdomain name." in [f["quote"] for f in sa["evidence"]]
+    # The names page's line under its RFC 1123 Label Names heading was read
+    # again on 24 November; every other sentence on 23 November.
     for f in s["evidence"] + ns["evidence"] + ns["discrepancy"] + sa["evidence"]:
-        assert f["verified_at"] == "2026-11-23" and f["source"].startswith("https://") and f["role"], f
+        read = "2026-11-24" if f["quote"] == "start with an alphabetic character" else "2026-11-23"
+        assert f["verified_at"] == read and f["source"].startswith("https://") and f["role"], f
     assert ci.tenancy(eks)["service_account_subject"] == EKS_SUBJECT
     for e in ci.issuers():
         if e["name"] != EKS:

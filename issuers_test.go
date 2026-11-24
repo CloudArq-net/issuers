@@ -750,7 +750,7 @@ var recorded = map[string]struct {
 	"Spacelift": {map[string]int{"anonymous_tokens": 1, "aws_condition_keys": 4, "match": 1, "tenant_membership": 2},
 		[]string{"population", "sources"}},
 	"Amazon EKS (Kubernetes service account issuer / IRSA)": {map[string]int{"anonymous_tokens": 1,
-		"aws_condition_keys": 4, "match": 2, "multi_valued_claims": 2, "service_account_subject": 8,
+		"aws_condition_keys": 4, "match": 2, "multi_valued_claims": 2, "service_account_subject": 9,
 		"tenant_membership": 8}, []string{"population", "sources"}},
 	"Azure Kubernetes Service (AKS workload identity)": {map[string]int{"anonymous_tokens": 3,
 		"aws_condition_keys": 4, "match": 2, "multi_valued_claims": 2,
@@ -1387,6 +1387,7 @@ func TestEKSNamesItsServiceAccountInSub(t *testing.T) {
 				"end with an alphanumeric character": validation,
 		},
 		"namespace discrepancy": {
+			"start with an alphabetic character": names,
 			"While RFC 1123 technically allows labels to start with digits, the current Kubernetes implementation " +
 				"requires both RFC 1035 and RFC 1123 labels to start with an alphabetic character.": names,
 		},
@@ -1397,12 +1398,20 @@ func TestEKSNamesItsServiceAccountInSub(t *testing.T) {
 				"characters, '-' or '.' start with an alphanumeric character end with an alphanumeric character": names,
 		},
 	}
+	// Every sentence was read on 23 November but the names page's line
+	// under its RFC 1123 Label Names heading, read again on 24 November.
+	readOn := func(quote string) string {
+		if quote == "start with an alphabetic character" {
+			return "2026-11-24"
+		}
+		return "2026-11-23"
+	}
 	quotes := func(where string, fs []Fact) {
 		t.Helper()
 		want := sentences[where]
 		got := map[string]string{}
 		for _, f := range fs {
-			if f.VerifiedAt != "2026-11-23" || f.Role == "" {
+			if f.VerifiedAt != readOn(f.Quote) || f.Role == "" {
 				t.Errorf("%s: a sentence read on another day, or with no role: %+v", where, f)
 			}
 			got[f.Quote] = f.Source

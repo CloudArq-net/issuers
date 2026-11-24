@@ -3066,6 +3066,10 @@ issuers:
             the first and the last character'
         discrepancy:
         - source: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/
+          quote: start with an alphabetic character
+          verified_at: '2026-11-24'
+          role: 'the names page''s list under its RFC 1123 Label Names heading: a label starts with a letter'
+        - source: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/
           quote: While RFC 1123 technically allows labels to start with digits, the current Kubernetes implementation
             requires both RFC 1035 and RFC 1123 labels to start with an alphabetic character.
           verified_at: '2026-11-23'
