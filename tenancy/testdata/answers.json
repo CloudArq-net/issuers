@@ -3797,7 +3797,9 @@
       "key": "sub",
       "claim": "sub"
      }
-    ]
+    ],
+    "platform": "HCP Terraform",
+    "declaration_namespace": "terraform"
    }
   },
   {

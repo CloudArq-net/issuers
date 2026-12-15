@@ -149,10 +149,11 @@ for the `Principal` element names them. Two other AWS pages name three, leaving 
 with Amazon; the census records them beside the four.
 
 **`accounts`** — the platform whose accounts hold the issuer's tenants, as the vendor's own
-sentence names it: GitHub for GitHub Actions and its enterprise path, Bitbucket, CircleCI
-and Google. That is where a platform's population lives, not the product that mints the
-token. GitHub Actions also carries a `declaration_namespace`, `github`: the prefix a
-consumer declares an owner under by name, as in `github:acme`. No two entries share a
+sentence names it: GitHub for GitHub Actions and its enterprise path, Bitbucket, CircleCI,
+Google and HCP Terraform. That is where a platform's population lives, not the product that
+mints the token. GitHub Actions also carries a `declaration_namespace`, `github`: the prefix
+a consumer declares an owner under by name, as in `github:acme`. HCP Terraform carries
+`terraform`, for its organizations, as in `terraform:acme`. No two entries share a
 namespace, since the same name under another issuer is another owner.
 
 **`aws_condition_keys`** — the condition keys AWS documents for the issuer, from AWS's

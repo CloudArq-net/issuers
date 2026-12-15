@@ -100,7 +100,8 @@ the page, the sentence verbatim, and the date it was read.
   guide calls it "the multi-value amr claim" of the token an identity pool issues. A claim
   not listed is not thereby one value.
 - `accounts`: the platform whose accounts hold the issuer's tenants, as the vendor names it,
-  and, for GitHub Actions, the namespace a consumer declares its owners under, `github`.
+  and the namespace a consumer declares its owners under: `github` for GitHub Actions and
+  `terraform` for HCP Terraform.
 - `researched`: whether this release researched the entry at all.
 
 ## `unverified` never means absent

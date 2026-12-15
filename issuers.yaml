@@ -2395,6 +2395,28 @@ issuers:
       role: an organization is created or joined by HCP Terraform accounts
     note: no single sentence says only; read in order, the links say a token is minted for a run an organization
       performs, and an organization is created or joined by HCP Terraform accounts
+  accounts:
+    value: verified
+    platform: HCP Terraform
+    declaration_namespace: terraform
+    evidence:
+    - source: https://developer.hashicorp.com/terraform/cloud-docs/dynamic-provider-credentials/workload-identity-tokens
+      quote: Human-readable name of the HCP Terraform organization performing the run.
+      verified_at: '2026-12-15'
+      role: the owner a token's claims name is an HCP Terraform organization
+    - source: https://developer.hashicorp.com/terraform/cloud-docs/users-teams-organizations/users
+      quote: After you create an account, you do not belong to any organizations. To begin using HCP Terraform,
+        you can either create an organization or ask an organization owner to send you an invitation email to
+        join their organization.
+      verified_at: '2026-12-15'
+      role: an organization is created or joined by HCP Terraform accounts
+    - source: https://developer.hashicorp.com/terraform/cloud-docs/users-teams-organizations/organizations
+      quote: Enter a unique Organization name
+      verified_at: '2026-12-15'
+      role: 'the page that creates an organization: its name is unique on HCP Terraform'
+    note: the owners the tenancy claims and subject forms name are organizations on HCP Terraform; terraform
+      names that set of organizations, and an organization of the same name under any other issuer, a Terraform
+      Enterprise instance's among them, is another owner
   tenancy_claims:
     value: verified
     claims:

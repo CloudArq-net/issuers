@@ -13,6 +13,14 @@
   namespace's rule keeps the wider set and the names page's sentence as its discrepancy. Every
   other entry holds `unverified`. The `tenancy` package carries the literal, the delimiter and
   each rule as `service_account_subject`.
+- **HCP Terraform's organizations.** HCP Terraform's `accounts` reads `verified` on the
+  platform HCP Terraform, with the `declaration_namespace` `terraform`, so a consumer
+  declares an organization as its own by name, as in `terraform:acme`. It rests on three of
+  HashiCorp's sentences: the token names "the HCP Terraform organization performing the
+  run", an account creates or joins an organization, and an organization is given a unique
+  name. An organization of the same name under any other issuer, a Terraform Enterprise
+  instance's among them, is another owner. The census records two namespaces, `github` and
+  `terraform`.
 
 ## v0.3.0
 
