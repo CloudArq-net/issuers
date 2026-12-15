@@ -690,12 +690,14 @@ func TestTheTokensThatMayCarrySeveralValuesInAClaim(t *testing.T) {
 
 // Where an issuer's tenants hold their accounts, and where a consumer declares
 // its owners, are census facts, so a classifier names no issuer in its code.
-// GitHub's owners alone are declared by name, under github: a name under
-// another issuer is another owner's.
+// GitHub's owners are declared by name under github, and HCP Terraform's
+// organizations under terraform: a name under another issuer is another
+// owner's.
 func TestThePlatformAndTheDeclarationNamespaceAreData(t *testing.T) {
 	want := map[string][2]string{
-		github:    {"GitHub", "github"},
-		githubEnt: {"GitHub", ""},
+		github:                     {"GitHub", "github"},
+		githubEnt:                  {"GitHub", ""},
+		"https://app.terraform.io": {"HCP Terraform", "terraform"},
 		"https://api.bitbucket.org/2.0/workspaces/<workspace>/pipelines-config/identity/oidc": {"Bitbucket", ""},
 		"https://oidc.circleci.com/org/<organization_id>":                                     {"CircleCI", ""},
 		"https://accounts.google.com":                                                         {"Google", ""},
@@ -713,8 +715,8 @@ func TestThePlatformAndTheDeclarationNamespaceAreData(t *testing.T) {
 			namespaces[e.DeclarationNamespace] = e.Name
 		}
 	}
-	if len(namespaces) != 1 {
-		t.Fatalf("examined %d declaration namespaces; the census records 1", len(namespaces))
+	if len(namespaces) != 2 {
+		t.Fatalf("examined %d declaration namespaces; the census records 2", len(namespaces))
 	}
 }
 

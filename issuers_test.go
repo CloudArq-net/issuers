@@ -745,7 +745,7 @@ var recorded = map[string]struct {
 		"aws_condition_keys": 6, "match": 7, "tenant_membership": 1},
 		[]string{"population", "sources"}},
 	"GitLab.com": {map[string]int{}, nil},
-	"HCP Terraform (Terraform Cloud)": {map[string]int{"anonymous_tokens": 3, "aws_condition_keys": 4,
+	"HCP Terraform (Terraform Cloud)": {map[string]int{"accounts": 3, "anonymous_tokens": 3, "aws_condition_keys": 4,
 		"owner_charset": 1, "subject_forms": 2, "tenancy_claims": 3}, nil},
 	"Spacelift": {map[string]int{"anonymous_tokens": 1, "aws_condition_keys": 4, "match": 1, "tenant_membership": 2},
 		[]string{"population", "sources"}},
@@ -1624,6 +1624,25 @@ func TestHCPTerraformIsReadByAWSsDefaultTabAndPinsItsOrganization(t *testing.T) 
 	}
 	if withoutCase, known := tg.NamesCompareWithoutCase(); withoutCase || known {
 		t.Errorf("HCP Terraform: names compare without case = %v, %v; no sentence read says so", withoutCase, known)
+	}
+	// The organization the claims and the subjects name is created or joined
+	// by HCP Terraform accounts, and is given a unique name there: its owners
+	// are declared by that name under terraform, and the same name under any
+	// other issuer, a Terraform Enterprise instance's among them, is another
+	// owner's.
+	a := e.Accounts
+	if a.Value != "verified" || a.Platform != "HCP Terraform" || a.DeclarationNamespace != "terraform" {
+		t.Errorf("HCP Terraform: accounts %q on %q under %q; HashiCorp's sentences name the platform, and its organizations are declared under terraform",
+			a.Value, a.Platform, a.DeclarationNamespace)
+	}
+	for _, sentence := range []string{
+		"Human-readable name of the HCP Terraform organization performing the run.",
+		"After you create an account, you do not belong to any organizations. To begin using HCP Terraform, you can either create an organization or ask an organization owner to send you an invitation email to join their organization.",
+		"Enter a unique Organization name",
+	} {
+		if !strings.Contains(quotes(a.Evidence...), sentence) {
+			t.Errorf("HCP Terraform: accounts does not quote %q", sentence)
+		}
 	}
 }
 

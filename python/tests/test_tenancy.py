@@ -674,11 +674,12 @@ def test_no_aws_sentence_names_the_enterprise_paths_keys():
 
 def test_the_platform_and_the_declaration_namespace_are_data():
     """Where an issuer's tenants hold their accounts, and where a consumer
-    declares its owners, are census facts: GitHub's owners alone are declared
-    by name, under github."""
+    declares its owners, are census facts: GitHub's owners are declared by
+    name under github, and HCP Terraform's organizations under terraform."""
     want = {"GitHub Actions": ("GitHub", "github"), "GitHub Actions (enterprise issuer path)": ("GitHub", None),
             "Bitbucket Pipelines": ("Bitbucket", None), "CircleCI": ("CircleCI", None),
-            "Google (accounts.google.com)": ("Google", None)}
+            "Google (accounts.google.com)": ("Google", None),
+            "HCP Terraform (Terraform Cloud)": ("HCP Terraform", "terraform")}
     for e in ci.issuers():
         t = ci.tenancy(e)
         assert (t.get("platform"), t.get("declaration_namespace")) == want.get(e["name"], (None, None)), e["name"]
