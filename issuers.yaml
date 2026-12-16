@@ -2343,9 +2343,9 @@ issuers:
     \n    }\n}\n"
   vendor_example_note: 'StringEquals on a fully qualified subject - org, project, workspace and run phase
     all pinned, no wildcards. HashiCorp additionally writes that operators "should always check, at minimum,
-    the audience and the name of the organization in order to prevent unauthorized access." Correctly
-    scoped. Caveat: the subject uses NAMES, not the immutable *_id claims, so it is recyclable if a workspace
-    or org name is released.'
+    the audience and the name of the organization in order to prevent unauthorized access from other
+    HCP Terraform organizations!" Correctly scoped. Caveat: the subject uses NAMES, not the immutable *_id
+    claims, so it is recyclable if a workspace or org name is released.'
   self_hosted_variant: 'Terraform Enterprise uses the instance URL as issuer: "Full URL of HCP Terraform
     or the Terraform Enterprise instance which signed the JWT." Hence https://<tfe-host>.'
   docs_url: https://developer.hashicorp.com/terraform/cloud-docs/workspaces/dynamic-provider-credentials/workload-identity-tokens
@@ -2402,21 +2402,32 @@ issuers:
     evidence:
     - source: https://developer.hashicorp.com/terraform/cloud-docs/dynamic-provider-credentials/workload-identity-tokens
       quote: Human-readable name of the HCP Terraform organization performing the run.
-      verified_at: '2026-12-15'
-      role: the owner a token's claims name is an HCP Terraform organization
+      verified_at: '2026-12-16'
+      role: the owner a token's claims name is an organization
+    - source: https://developer.hashicorp.com/terraform/cloud-docs/dynamic-provider-credentials/workload-identity-tokens
+      quote: If you don’t match against at least the organization name, any organization or workspace on HCP
+        Terraform will be able to access your cloud resources!
+      verified_at: '2026-12-16'
+      role: the organization is the owner a trust policy must pin; every other organization at this issuer is
+        someone else
     - source: https://developer.hashicorp.com/terraform/cloud-docs/users-teams-organizations/users
       quote: After you create an account, you do not belong to any organizations. To begin using HCP Terraform,
         you can either create an organization or ask an organization owner to send you an invitation email to
         join their organization.
-      verified_at: '2026-12-15'
-      role: an organization is created or joined by HCP Terraform accounts
+      verified_at: '2026-12-16'
+      role: an organization at https://app.terraform.io is created or joined by accounts there
     - source: https://developer.hashicorp.com/terraform/cloud-docs/users-teams-organizations/organizations
       quote: Enter a unique Organization name
-      verified_at: '2026-12-15'
-      role: 'the page that creates an organization: its name is unique on HCP Terraform'
-    note: the owners the tenancy claims and subject forms name are organizations on HCP Terraform; terraform
-      names that set of organizations, and an organization of the same name under any other issuer, a Terraform
-      Enterprise instance's among them, is another owner
+      verified_at: '2026-12-16'
+      role: 'the page that creates an organization at https://app.terraform.io: its name is unique there'
+    - source: https://developer.hashicorp.com/terraform/cloud-docs/europe
+      quote: In HCP Europe, your account, organization, projects, and workspaces are separate from your HCP
+        Terraform resources in other regions.
+      verified_at: '2026-12-16'
+      role: HCP Europe's organizations, at https://app.eu.terraform.io, are apart from those at https://app.terraform.io
+    note: the owners the tenancy claims and subject forms name are the organizations at https://app.terraform.io;
+      terraform names that set of organizations and no other. An organization of the same name in HCP Europe,
+      whose tokens https://app.eu.terraform.io signs, or at a Terraform Enterprise instance, is another owner
   tenancy_claims:
     value: verified
     claims:

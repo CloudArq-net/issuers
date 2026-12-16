@@ -745,7 +745,7 @@ var recorded = map[string]struct {
 		"aws_condition_keys": 6, "match": 7, "tenant_membership": 1},
 		[]string{"population", "sources"}},
 	"GitLab.com": {map[string]int{}, nil},
-	"HCP Terraform (Terraform Cloud)": {map[string]int{"accounts": 3, "anonymous_tokens": 3, "aws_condition_keys": 4,
+	"HCP Terraform (Terraform Cloud)": {map[string]int{"accounts": 5, "anonymous_tokens": 3, "aws_condition_keys": 4,
 		"owner_charset": 1, "subject_forms": 2, "tenancy_claims": 3}, nil},
 	"Spacelift": {map[string]int{"anonymous_tokens": 1, "aws_condition_keys": 4, "match": 1, "tenant_membership": 2},
 		[]string{"population", "sources"}},

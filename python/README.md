@@ -101,7 +101,8 @@ the page, the sentence verbatim, and the date it was read.
   not listed is not thereby one value.
 - `accounts`: the platform whose accounts hold the issuer's tenants, as the vendor names it,
   and the namespace a consumer declares its owners under: `github` for GitHub Actions and
-  `terraform` for HCP Terraform.
+  `terraform` for HCP Terraform's organizations at https://app.terraform.io, which leaves out
+  HCP Europe's and Terraform Enterprise's.
 - `researched`: whether this release researched the entry at all.
 
 ## `unverified` never means absent
