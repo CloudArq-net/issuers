@@ -1625,24 +1625,43 @@ func TestHCPTerraformIsReadByAWSsDefaultTabAndPinsItsOrganization(t *testing.T) 
 	if withoutCase, known := tg.NamesCompareWithoutCase(); withoutCase || known {
 		t.Errorf("HCP Terraform: names compare without case = %v, %v; no sentence read says so", withoutCase, known)
 	}
-	// The organization the claims and the subjects name is created or joined
-	// by HCP Terraform accounts, and is given a unique name there: its owners
-	// are declared by that name under terraform, and the same name under any
-	// other issuer, a Terraform Enterprise instance's among them, is another
-	// owner's.
+	// The organization the claims and the subjects name is, for this issuer,
+	// one at https://app.terraform.io: created or joined by accounts there and
+	// given a unique name there. Its owners are declared by that name under
+	// terraform. HCP Europe keeps its organizations apart, under its own
+	// issuer, so the same name there, or under a Terraform Enterprise
+	// instance, is another owner's. Each sentence is checked against the page
+	// it was read on.
 	a := e.Accounts
 	if a.Value != "verified" || a.Platform != "HCP Terraform" || a.DeclarationNamespace != "terraform" {
 		t.Errorf("HCP Terraform: accounts %q on %q under %q; HashiCorp's sentences name the platform, and its organizations are declared under terraform",
 			a.Value, a.Platform, a.DeclarationNamespace)
 	}
-	for _, sentence := range []string{
-		"Human-readable name of the HCP Terraform organization performing the run.",
-		"After you create an account, you do not belong to any organizations. To begin using HCP Terraform, you can either create an organization or ask an organization owner to send you an invitation email to join their organization.",
-		"Enter a unique Organization name",
+	const docs = "https://developer.hashicorp.com/terraform/cloud-docs/"
+	for _, want := range []Fact{
+		{Source: docs + "dynamic-provider-credentials/workload-identity-tokens",
+			Quote: "Human-readable name of the HCP Terraform organization performing the run."},
+		{Source: docs + "dynamic-provider-credentials/workload-identity-tokens",
+			Quote: "If you don’t match against at least the organization name, any organization or workspace on HCP Terraform will be able to access your cloud resources!"},
+		{Source: docs + "users-teams-organizations/users",
+			Quote: "After you create an account, you do not belong to any organizations. To begin using HCP Terraform, you can either create an organization or ask an organization owner to send you an invitation email to join their organization."},
+		{Source: docs + "users-teams-organizations/organizations",
+			Quote: "Enter a unique Organization name"},
+		{Source: docs + "europe",
+			Quote: "In HCP Europe, your account, organization, projects, and workspaces are separate from your HCP Terraform resources in other regions."},
 	} {
-		if !strings.Contains(quotes(a.Evidence...), sentence) {
-			t.Errorf("HCP Terraform: accounts does not quote %q", sentence)
+		quoted := false
+		for _, f := range a.Evidence {
+			quoted = quoted || f.Source == want.Source && f.Quote == want.Quote
 		}
+		if !quoted {
+			t.Errorf("HCP Terraform: accounts does not quote %q from %s", want.Quote, want.Source)
+		}
+	}
+	// HashiCorp's warning beside its trust policy is quoted whole: the
+	// access it prevents is from other HCP Terraform organizations.
+	if !strings.Contains(e.VendorExampleNote, `"should always check, at minimum, the audience and the name of the organization in order to prevent unauthorized access from other HCP Terraform organizations!"`) {
+		t.Errorf("HCP Terraform: vendor_example_note does not quote HashiCorp's warning whole: %q", e.VendorExampleNote)
 	}
 }
 
