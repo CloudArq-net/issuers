@@ -10,20 +10,21 @@
   and `-`, starts and ends with a letter or digit, and is at most 63 characters; a service
   account's name also holds `.` and is at most 253. Kubernetes' names page says a label starts
   with a letter, and the message Kubernetes' validation gives says a letter or a digit; the
-  namespace's rule keeps the wider set and the names page's sentence as its discrepancy. Every
+  namespace's rule keeps the wider set and the names page's sentences as its discrepancy. Every
   other entry holds `unverified`. The `tenancy` package carries the literal, the delimiter and
   each rule as `service_account_subject`.
 - **HCP Terraform's organizations.** HCP Terraform's `accounts` reads `verified` on the
   platform HCP Terraform, with the `declaration_namespace` `terraform`, so a consumer
   declares an organization at https://app.terraform.io as its own by name, as in
-  `terraform:acme`. It rests on five of HashiCorp's sentences: the token names "the HCP
+  `terraform:acme`. It rests on six of HashiCorp's sentences: the token names "the HCP
   Terraform organization performing the run"; a policy that does not match at least the
   organization name lets "any organization or workspace on HCP Terraform" in; an account
-  creates or joins an organization; an organization is given a unique name; and HCP Europe's
+  creates or joins an organization; an organization is given a unique name; a URL that
+  includes app.eu.terraform.io means "you are in an HCP Europe organization"; and HCP Europe's
   organizations are "separate from your HCP Terraform resources in other regions". The
   namespace names the organizations at https://app.terraform.io alone: one of the same name
-  in HCP Europe, whose tokens https://app.eu.terraform.io signs, or at a Terraform Enterprise
-  instance, is another owner. The census records two namespaces, `github` and `terraform`.
+  in HCP Europe, at https://app.eu.terraform.io, or at a Terraform Enterprise instance, is
+  another owner. The census records two namespaces, `github` and `terraform`.
 - **HCP Terraform's trust policy note.** The note quotes HashiCorp's warning whole: checking
   the audience and the organization's name prevents "unauthorized access from other HCP
   Terraform organizations!"

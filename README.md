@@ -154,10 +154,11 @@ Google and HCP Terraform. That is where a platform's population lives, not the p
 mints the token. GitHub Actions also carries a `declaration_namespace`, `github`: the prefix
 a consumer declares an owner under by name, as in `github:acme`. HCP Terraform carries
 `terraform`, for the organizations at https://app.terraform.io, as in `terraform:acme`. No
-two entries share a namespace, since the same name under another issuer is another owner:
-HCP Europe's organizations are, on HashiCorp's page, "separate from your HCP Terraform
-resources in other regions", and its tokens and a Terraform Enterprise instance's carry
-issuers of their own.
+two entries share a namespace, since the same name under another issuer is another owner.
+Nor does `terraform` reach past https://app.terraform.io: HCP Europe's organizations, at
+https://app.eu.terraform.io, are on HashiCorp's page "separate from your HCP Terraform
+resources in other regions", and a Terraform Enterprise instance's tokens carry the
+instance's own URL as their issuer.
 
 **`aws_condition_keys`** — the condition keys AWS documents for the issuer, from AWS's
 reference for OIDC condition keys: its Default tab for an issuer with no tab of its own,

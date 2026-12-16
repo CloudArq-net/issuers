@@ -2421,13 +2421,18 @@ issuers:
       verified_at: '2026-12-16'
       role: 'the page that creates an organization at https://app.terraform.io: its name is unique there'
     - source: https://developer.hashicorp.com/terraform/cloud-docs/europe
+      quote: If your URL includes portal.cloud.eu.hashicorp or app.eu.terraform.io, then you are in an HCP Europe
+        organization.
+      verified_at: '2026-12-16'
+      role: an organization at https://app.eu.terraform.io is an HCP Europe organization
+    - source: https://developer.hashicorp.com/terraform/cloud-docs/europe
       quote: In HCP Europe, your account, organization, projects, and workspaces are separate from your HCP
         Terraform resources in other regions.
       verified_at: '2026-12-16'
-      role: HCP Europe's organizations, at https://app.eu.terraform.io, are apart from those at https://app.terraform.io
+      role: HCP Europe's organizations are apart from those at https://app.terraform.io
     note: the owners the tenancy claims and subject forms name are the organizations at https://app.terraform.io;
       terraform names that set of organizations and no other. An organization of the same name in HCP Europe,
-      whose tokens https://app.eu.terraform.io signs, or at a Terraform Enterprise instance, is another owner
+      at https://app.eu.terraform.io, or at a Terraform Enterprise instance, is another owner
   tenancy_claims:
     value: verified
     claims:
