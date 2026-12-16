@@ -745,7 +745,7 @@ var recorded = map[string]struct {
 		"aws_condition_keys": 6, "match": 7, "tenant_membership": 1},
 		[]string{"population", "sources"}},
 	"GitLab.com": {map[string]int{}, nil},
-	"HCP Terraform (Terraform Cloud)": {map[string]int{"accounts": 5, "anonymous_tokens": 3, "aws_condition_keys": 4,
+	"HCP Terraform (Terraform Cloud)": {map[string]int{"accounts": 6, "anonymous_tokens": 3, "aws_condition_keys": 4,
 		"owner_charset": 1, "subject_forms": 2, "tenancy_claims": 3}, nil},
 	"Spacelift": {map[string]int{"anonymous_tokens": 1, "aws_condition_keys": 4, "match": 1, "tenant_membership": 2},
 		[]string{"population", "sources"}},
@@ -1628,10 +1628,10 @@ func TestHCPTerraformIsReadByAWSsDefaultTabAndPinsItsOrganization(t *testing.T) 
 	// The organization the claims and the subjects name is, for this issuer,
 	// one at https://app.terraform.io: created or joined by accounts there and
 	// given a unique name there. Its owners are declared by that name under
-	// terraform. HCP Europe keeps its organizations apart, under its own
-	// issuer, so the same name there, or under a Terraform Enterprise
-	// instance, is another owner's. Each sentence is checked against the page
-	// it was read on.
+	// terraform. HCP Europe keeps its organizations apart, at
+	// https://app.eu.terraform.io, so the same name there, or under a
+	// Terraform Enterprise instance, is another owner's. Each sentence is
+	// checked against the page it was read on.
 	a := e.Accounts
 	if a.Value != "verified" || a.Platform != "HCP Terraform" || a.DeclarationNamespace != "terraform" {
 		t.Errorf("HCP Terraform: accounts %q on %q under %q; HashiCorp's sentences name the platform, and its organizations are declared under terraform",
@@ -1647,6 +1647,8 @@ func TestHCPTerraformIsReadByAWSsDefaultTabAndPinsItsOrganization(t *testing.T) 
 			Quote: "After you create an account, you do not belong to any organizations. To begin using HCP Terraform, you can either create an organization or ask an organization owner to send you an invitation email to join their organization."},
 		{Source: docs + "users-teams-organizations/organizations",
 			Quote: "Enter a unique Organization name"},
+		{Source: docs + "europe",
+			Quote: "If your URL includes portal.cloud.eu.hashicorp or app.eu.terraform.io, then you are in an HCP Europe organization."},
 		{Source: docs + "europe",
 			Quote: "In HCP Europe, your account, organization, projects, and workspaces are separate from your HCP Terraform resources in other regions."},
 	} {
