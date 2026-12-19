@@ -191,9 +191,9 @@ key by the provider, and no AWS sentence names a provider at that path. Buildkit
 AWS does not read its tokens: AWS's reference has a tab for it. HCP Terraform has no tab of
 its own, so its keys are the Default tab's. GitLab.com's are the nine of its tab, which lists
 neither `sub` nor `aud`, and `sub`, which AWS's table of identity-provider controls names as
-GitLab's tenancy claim. No AWS page names `gitlab.com:aud`, so it is not listed; GitLab's
-page names `aud` an AWS condition key for its Self-Managed and Dedicated instances. `aws_maps_condition_key` and `AWSMapsConditionKey`
-answer whether a key is one, and `aws_condition_key` and `AWSConditionKey` return its
+GitLab's tenancy claim. No AWS page names `gitlab.com:aud`, so it is not listed, although
+GitLab's page says AWS supports it on GitLab.com. `aws_maps_condition_key` and
+`AWSMapsConditionKey` answer whether a key is one, and `aws_condition_key` and `AWSConditionKey` return its
 record; both compare names without ASCII case, as AWS does.
 
 Each key also says whether it is `multivalued`. AWS's entry for `amr`, on the Default tab

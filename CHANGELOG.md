@@ -8,8 +8,8 @@
   Both IDs are `immutable` on GitLab's sentence that they are "stable, unique identifiers" and
   that `project_id` "remains the same for the entire lifetime of the project". `project_path`
   is not: GitLab withholds a token whose subject holds "a path that another project previously
-  used", so a path passes from one project to another. `namespace_path` is not a tenancy claim: a subgroup's namespace is its
-  group's path, a `/` and its own, as GitLab's page on namespaces prints `alex-team/marketing`,
+  used", so a path passes from one project to another. `namespace_path` is not a tenancy
+  claim: a subgroup's namespace is its group's path, a `/` and its own, as GitLab's page on namespaces prints `alex-team/marketing`,
   and no owner's name holds a `/`. It names the owner up to the first `/`, and the entry's
   `research` keeps its sentences.
 - **GitLab.com's subject.** `subject_forms` records two forms. The default leads with
@@ -25,11 +25,12 @@
   AWS's GitLab.com tab, from `namespace_id` to `runner_environment`, each read from the claim of
   its own name, and `sub`, which the tab does not list and AWS's table of identity-provider
   controls names as GitLab's tenancy claim, with `gitlab.com:sub` the key that tests it. No AWS
-  page names `gitlab.com:aud`, so it is not listed and a condition on it reads as unread; GitLab's
-  sentence that `sub` and `aud` are AWS condition keys for GitLab Self-Managed and Dedicated is
-  kept beside the keys. The build now ties a key to a quoted row
-  of either table: a tab's, the key and then the claim, or the identity-provider controls', the
-  claim and then the key after the provider's name and a colon.
+  page names `gitlab.com:aud`, so it is not listed and a condition on it reads as unread,
+  although GitLab's table of the claims AWS supports as condition keys marks `aud` for
+  GitLab.com; that row is kept beside the keys. The build now ties a key to a quoted row of
+  either table: a tab's, the key and then the claim, or the identity-provider controls', a
+  whole row that ends with the issuer, its one tenancy claim and that claim's one key, written
+  after the provider's name and a colon.
 - **Merge requests from a fork.** GitLab.com's `research` records, on GitLab's sentences, that
   a merge request pipeline from a fork "Is created and runs in the fork (source) project", that
   `project_id`, `project_path`, `namespace_id` and `namespace_path` name "the source project"
