@@ -1,5 +1,41 @@
 # Changelog
 
+## v0.3.2
+
+- **GitLab.com's namespace and project.** GitLab.com's `tenancy_claims` read `verified` on
+  GitLab's ID token page: `namespace_id`, the "Namespace ID of the project running the job",
+  names its namespace, and `project_path` and `project_id` name the project by path and by ID.
+  Both IDs are `immutable` on GitLab's sentence that they are "stable, unique identifiers" and
+  that `project_id` "remains the same for the entire lifetime of the project". `project_path`
+  is not: GitLab withholds a token whose subject holds "a path that another project previously
+  used", so a path passes from one project to another. `namespace_path` is not a tenancy claim: a subgroup's namespace is its
+  group's path, a `/` and its own, as GitLab's page on namespaces prints `alex-team/marketing`,
+  and no owner's name holds a `/`. It names the owner up to the first `/`, and the entry's
+  `research` keeps its sentences.
+- **GitLab.com's subject.** `subject_forms` records two forms. The default leads with
+  `project_path:`, on GitLab's sentence "Defaults to
+  project_path:{group}/{project}:ref_type:{type}:ref:{branch_name}.", and the owner, the user or
+  group at the top of the path, ends at the first `/`. A project may lead its subject with
+  `project_id:` instead, which GitLab prints as `project_id:<id>:ref_type:<type>:ref:<ref>`.
+  GitLab prints no subject led by the `job_` or `source_` claims a project may also choose, so
+  no form reads one. `owner_charset` holds A-Z, a-z, 0-9, `_`, `.` and `-`, on GitLab's rule
+  that usernames and group slugs "Must contain only letters (a-zA-Z), digits (0-9), underscores
+  (_), dots (.), or dashes (-)."
+- **GitLab.com's AWS condition keys.** `aws_condition_keys` reads `verified`: the nine keys of
+  AWS's GitLab.com tab, from `namespace_id` to `runner_environment`, each read from the claim of
+  its own name, and `sub`, which the tab does not list and AWS's table of identity-provider
+  controls names as GitLab's tenancy claim, with `gitlab.com:sub` the key that tests it. No AWS
+  page names `gitlab.com:aud`, so it is not listed and a condition on it reads as unread; GitLab's
+  sentence that AWS supports it is kept beside the keys. The build now ties a key to a quoted row
+  of either table: a tab's, the key and then the claim, or the identity-provider controls', the
+  claim and then the key after the provider's name and a colon.
+- **Merge requests from a fork.** GitLab.com's `research` records, on GitLab's sentences, that
+  a merge request pipeline from a fork "Is created and runs in the fork (source) project", that
+  `project_id`, `project_path`, `namespace_id` and `namespace_path` name "the source project"
+  in a merge request pipeline, and that a member of the parent can run the pipeline in the parent
+  with "the CI/CD configuration present in the fork project’s branch", where the `job_` claims
+  name "the project running the job".
+
 ## v0.3.1
 
 - **EKS service account subjects.** `service_account_subject` records how `sub` names a

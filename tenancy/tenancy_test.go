@@ -929,6 +929,7 @@ func TestUnresearchedEntriesCarryNothing(t *testing.T) {
 		"https://api.bitbucket.org/2.0/workspaces/<workspace>/pipelines-config/identity/oidc":            true,
 		"https://<tenant_uuid>.tokens.sts.global.api.aws":                                                true,
 		"https://app.terraform.io":                                                                       true,
+		"https://gitlab.com":                                                                             true,
 	}
 	unresearched := 0
 	for _, e := range All() {
@@ -940,8 +941,8 @@ func TestUnresearchedEntriesCarryNothing(t *testing.T) {
 			t.Errorf("%s (%s) carries a tenancy fact the research did not record: %+v", e.Name, e.Issuer, e)
 		}
 	}
-	if unresearched < 14 {
-		t.Fatalf("examined %d unresearched entries; the census has at least 14", unresearched)
+	if unresearched < 13 {
+		t.Fatalf("examined %d unresearched entries; the census has at least 13", unresearched)
 	}
 }
 

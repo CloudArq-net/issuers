@@ -2151,55 +2151,68 @@
      false
     ]
    },
-   "claim_is_recyclable": {},
+   "claim_is_recyclable": {
+    "namespace_id": [
+     false,
+     true
+    ],
+    "project_id": [
+     false,
+     true
+    ],
+    "project_path": [
+     true,
+     true
+    ]
+   },
    "aws_maps_condition_key": {
     "AMR": [
      false,
-     false
+     true
     ],
     "OAUD": [
      false,
-     false
+     true
     ],
     "amr": [
      false,
-     false
+     true
     ],
     "aud": [
      false,
-     false
+     true
     ],
     "google/organization_number": [
      false,
-     false
+     true
     ],
     "id": [
      false,
-     false
+     true
     ],
     "oaud": [
      false,
-     false
+     true
     ],
     "oidc.circleci.com/project-id": [
      false,
-     false
+     true
     ],
     "repository_owner": [
      false,
-     false
+     true
     ],
     "repository_owner_id": [
      false,
-     false
+     true
     ],
     "sub": [
-     false,
-     false
+     true,
+     true
     ],
     "user_id": [
-     false,
-     false
+     true,
+     true
     ]
    },
    "aws_condition_key": {
@@ -2213,8 +2226,14 @@
     "oidc.circleci.com/project-id": null,
     "repository_owner": null,
     "repository_owner_id": null,
-    "sub": null,
-    "user_id": null
+    "sub": {
+     "key": "sub",
+     "claim": "sub"
+    },
+    "user_id": {
+     "key": "user_id",
+     "claim": "user_id"
+    }
    },
    "aws_condition_key_is_multivalued": {
     "AMR": [
@@ -2292,11 +2311,101 @@
      false
     ]
    },
-   "owner_name_may_contain": "111111111111111",
+   "owner_name_may_contain": "000111011110000",
    "repository_name_may_contain": "111111111111111",
    "tenancy": {
     "name": "GitLab.com",
-    "issuer": "https://gitlab.com"
+    "issuer": "https://gitlab.com",
+    "tenancy_claims": [
+     {
+      "claim": "namespace_id",
+      "kind": "id",
+      "scope": "owner",
+      "immutable": "yes"
+     },
+     {
+      "claim": "project_path",
+      "kind": "name",
+      "scope": "repository",
+      "immutable": "no"
+     },
+     {
+      "claim": "project_id",
+      "kind": "id",
+      "scope": "repository",
+      "immutable": "yes"
+     }
+    ],
+    "subject_forms": [
+     {
+      "leading_literal": "project_path:",
+      "owner_parts": [
+       {
+        "kind": "name",
+        "delimiter_after": "/"
+       }
+      ]
+     },
+     {
+      "leading_literal": "project_id:",
+      "repository_parts": [
+       {
+        "kind": "id",
+        "delimiter_after": ":"
+       }
+      ]
+     }
+    ],
+    "owner_name_characters": [
+     "A-Z",
+     "a-z",
+     "0-9",
+     "_",
+     ".",
+     "-"
+    ],
+    "aws_condition_keys": [
+     {
+      "key": "namespace_id",
+      "claim": "namespace_id"
+     },
+     {
+      "key": "project_id",
+      "claim": "project_id"
+     },
+     {
+      "key": "user_id",
+      "claim": "user_id"
+     },
+     {
+      "key": "user_login",
+      "claim": "user_login"
+     },
+     {
+      "key": "user_email",
+      "claim": "user_email"
+     },
+     {
+      "key": "user_access_level",
+      "claim": "user_access_level"
+     },
+     {
+      "key": "ref_protected",
+      "claim": "ref_protected"
+     },
+     {
+      "key": "pipeline_source",
+      "claim": "pipeline_source"
+     },
+     {
+      "key": "runner_environment",
+      "claim": "runner_environment"
+     },
+     {
+      "key": "sub",
+      "claim": "sub"
+     }
+    ]
    }
   },
   {

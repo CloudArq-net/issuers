@@ -1989,6 +1989,287 @@ issuers:
     value: unverified
     why_unverified: The research recorded who can open an account on this platform, not whether its tokens
       are minted only for account holders; no vendor sentence in this release establishes the value.
+  tenancy_claims:
+    value: verified
+    claims:
+    - claim: namespace_id
+      kind: id
+      scope: owner
+      multi_valued: 'no'
+      immutable: 'yes'
+      evidence:
+        source: https://docs.gitlab.com/ci/secrets/id_token_authentication/
+        quote: Namespace ID of the project running the job. In a merge request pipeline, this is the namespace
+          ID of the source project.
+        verified_at: '2026-12-19'
+      immutable_evidence:
+      - source: https://docs.gitlab.com/ci/secrets/id_token_authentication/
+        quote: When you write a trust policy, include stable, unique identifiers such as namespace_id and project_id
+          alongside path-based claims like sub, when supported by the cloud provider and GitLab offering.
+        verified_at: '2026-12-19'
+        role: 'GitLab: the namespace''s ID is stable and unique, unlike a path'
+      context:
+      - source: https://docs.gitlab.com/ci/cloud_services/aws/
+        quote: namespace_id is stable while the project remains in its current namespace. If the project is
+          transferred to a different namespace, namespace_id changes, which intentionally invalidates a trust
+          policy that pins to it.
+        verified_at: '2026-12-19'
+        role: 'GitLab: a project carries the ID of the namespace it is in, and a transfer changes it'
+      note: the namespace the project is in, a user's, a group's or a subgroup's; a subgroup is inside the
+        group its path leads with, so the namespace is that group's or inside it
+    - claim: project_path
+      kind: name
+      scope: repository
+      multi_valued: 'no'
+      immutable: 'no'
+      evidence:
+        source: https://docs.gitlab.com/ci/secrets/id_token_authentication/
+        quote: Path of the project running the job. In a merge request pipeline, this is the path of the source
+          project.
+        verified_at: '2026-12-19'
+      immutable_evidence:
+      - source: https://docs.gitlab.com/ci/secrets/id_token_authentication/
+        quote: GitLab blocks ID token issuance when the configured sub claim contains a project_path, job_project_path,
+          or source_project_path with a path that another project previously used.
+        verified_at: '2026-12-19'
+        role: 'GitLab: a path one project used can pass to another; what GitLab withholds is a token whose configured
+          sub holds such a path'
+      note: '<namespace path>/<project>: it leads with its owner''s name, up to the first /'
+    - claim: project_id
+      kind: id
+      scope: repository
+      multi_valued: 'no'
+      immutable: 'yes'
+      evidence:
+        source: https://docs.gitlab.com/ci/secrets/id_token_authentication/
+        quote: ID of the project running the job. In a merge request pipeline, this is the ID of the source project.
+        verified_at: '2026-12-19'
+      immutable_evidence:
+      - source: https://docs.gitlab.com/ci/cloud_services/aws/
+        quote: project_id is globally unique and remains the same for the entire lifetime of the project, including
+          across group renames, project renames, and project transfers.
+        verified_at: '2026-12-19'
+  subject_forms:
+    value: verified
+    customisable: 'yes'
+    chosen_by:
+    - source: https://docs.gitlab.com/ci/secrets/id_token_authentication/
+      quote: Can be configured for the project with the projects API.
+      verified_at: '2026-12-19'
+      role: 'GitLab, the sub claim''s row: a project chooses its own subject'
+    - source: https://docs.gitlab.com/api/projects/
+      quote: The first element must be project_path, project_id, job_project_path, job_project_id, source_project_path,
+        or source_project_id.
+      verified_at: '2026-12-19'
+      role: 'GitLab, ci_id_token_sub_claim_components: the six claims a subject can lead with'
+    forms:
+    - form: default
+      leading_literal: 'project_path:'
+      shape: project_path:<group>/<project>:ref_type:<type>:ref:<ref>
+      owner_parts:
+      - kind: name
+        delimiter_after: /
+      evidence:
+        source: https://docs.gitlab.com/ci/secrets/id_token_authentication/
+        quote: Defaults to project_path:{group}/{project}:ref_type:{type}:ref:{branch_name}.
+        verified_at: '2026-12-19'
+      note: the path leads with the namespace at its top, a user's or a group's, whose name ends at the first /;
+        a subgroup's path follows its group's
+    - form: customised, led by the project id
+      leading_literal: 'project_id:'
+      shape: project_id:<id>:ref_type:<type>:ref:<ref>
+      repository_parts:
+      - kind: id
+        delimiter_after: ':'
+      evidence:
+        source: https://docs.gitlab.com/ci/secrets/id_token_authentication/
+        quote: 'The resulting sub claim has this format: project_id:<id>:ref_type:<type>:ref:<ref>'
+        verified_at: '2026-12-19'
+    note: GitLab prints no subject led by job_project_path, job_project_id, source_project_path or source_project_id,
+      so a subject led by one of them is read by no form
+  owner_charset:
+    value: verified
+    description: letters, digits, underscores, dots and dashes, as GitLab's rule for usernames and group slugs
+      names them; an owner is the namespace at the top of a path, a user's or a group's, and its name is that
+      slug
+    characters:
+    - A-Z
+    - a-z
+    - 0-9
+    - _
+    - .
+    - '-'
+    evidence:
+    - source: https://docs.gitlab.com/user/reserved_names/
+      quote: Must contain only letters (a-zA-Z), digits (0-9), underscores (_), dots (.), or dashes (-).
+      verified_at: '2026-12-19'
+      role: 'GitLab, under the heading "Usernames and project or group slugs": the characters of a username''s
+        and a group''s slug'
+    - source: https://docs.gitlab.com/user/group/
+      quote: In the Group URL text box, enter the path for the group used for the namespace.
+      verified_at: '2026-12-19'
+      role: 'GitLab, the page that creates a group: its namespace is the path entered as its URL, apart from
+        its name'
+    - source: https://docs.gitlab.com/user/namespace/
+      quote: 'User: Your personal namespace is based on your username.'
+      verified_at: '2026-12-19'
+      role: 'GitLab: a user''s namespace is the username'
+    context:
+    - source: https://docs.gitlab.com/user/reserved_names/
+      quote: Additionally, usernames and group names must contain only letters (a-zA-Z), digits (0-9), emoji,
+        underscores (_), dots (.), parentheses (()), dashes (-), or spaces.
+      verified_at: '2026-12-19'
+      role: 'GitLab, the same page''s rule for names, which a group''s URL path is entered apart from; its
+        slug rule above is narrower'
+  aws_condition_keys:
+    value: verified
+    keys:
+    - key: namespace_id
+      claim: namespace_id
+      multivalued: unverified
+    - key: project_id
+      claim: project_id
+      multivalued: unverified
+    - key: user_id
+      claim: user_id
+      multivalued: unverified
+    - key: user_login
+      claim: user_login
+      multivalued: unverified
+    - key: user_email
+      claim: user_email
+      multivalued: unverified
+    - key: user_access_level
+      claim: user_access_level
+      multivalued: unverified
+    - key: ref_protected
+      claim: ref_protected
+      multivalued: unverified
+    - key: pipeline_source
+      claim: pipeline_source
+      multivalued: unverified
+    - key: runner_environment
+      claim: runner_environment
+      multivalued: unverified
+    - key: sub
+      claim: sub
+      multivalued: unverified
+    evidence:
+    - source: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html
+      quote: This tab explains how GitLab.com CI/CD maps OIDC claims to AWS STS condition context keys in AWS.
+      verified_at: '2026-12-19'
+      role: 'AWS: GitLab.com''s keys are its tab''s'
+    - source: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html
+      quote: AWS STS condition key IdP JWT claim Available in session namespace_id namespace_id No project_id
+        project_id No user_id user_id No user_login user_login No user_email user_email No user_access_level
+        user_access_level No ref_protected ref_protected No pipeline_source pipeline_source No runner_environment
+        runner_environment No
+      verified_at: '2026-12-19'
+      role: 'the tab''s table as the page renders it: each condition key, the claim it carries, and whether it
+        is available in session'
+    - source: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_oidc_secure-by-default.html
+      quote: OIDC IdP OIDC URL Tenancy Claim Required Claims
+      verified_at: '2026-12-19'
+      role: 'the head of AWS''s table of shared providers with identity-provider controls, as the page renders
+        it: each provider''s tenancy claim, then the condition key a trust policy must test for it'
+    - source: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_oidc_secure-by-default.html
+      quote: GitLab https://gitlab.com sub gitlab.com:sub
+      verified_at: '2026-12-19'
+      role: 'GitLab''s row in that table: its tenancy claim is sub, and gitlab.com:sub is the key that tests it'
+    context:
+    - source: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html
+      quote: Use this mapping if your IdP is not listed in the tab options.
+      verified_at: '2026-12-19'
+      role: 'AWS: the Default tab, which reads aud from azp, is for an IdP with no tab, and GitLab.com has one'
+    - source: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html
+      quote: '"gitlab.com:sub": "project_path:mygroup/myproject:ref_type:branch:ref:main",'
+      verified_at: '2026-12-19'
+      role: 'AWS''s example trust policy for GitLab.com conditions on sub, a key the tab does not list'
+    - source: https://docs.gitlab.com/ci/cloud_services/aws/
+      quote: For GitLab Self-Managed and GitLab Dedicated, only the sub and aud claims are supported as AWS condition
+        keys.
+      verified_at: '2026-12-19'
+      role: 'GitLab, not AWS: it says AWS reads sub and aud for every GitLab instance; no AWS page names
+        gitlab.com:aud or the claim AWS reads it from'
+    note: AWS's GitLab.com tab lists nine keys and neither sub nor aud. sub rests on AWS's table of identity-provider
+      controls, which names sub as GitLab's tenancy claim and gitlab.com:sub as the key that tests it. No AWS
+      page names gitlab.com:aud, so aud is not listed, and a condition on it reads as unread
+  research:
+    fork_merge_requests:
+      runs_in_fork:
+      - source: https://docs.gitlab.com/ci/pipelines/merge_request_pipelines/
+        quote: Is created and runs in the fork (source) project, not the parent (target) project.
+        verified_at: '2026-12-19'
+        role: 'GitLab: a merge request from a fork triggers a pipeline in the fork, which is its source project'
+      names_the_fork:
+      - source: https://docs.gitlab.com/ci/secrets/id_token_authentication/
+        quote: ID of the project running the job. In a merge request pipeline, this is the ID of the source project.
+        verified_at: '2026-12-19'
+        role: project_id names the source project, the fork
+      - source: https://docs.gitlab.com/ci/secrets/id_token_authentication/
+        quote: Path of the project running the job. In a merge request pipeline, this is the path of the source
+          project.
+        verified_at: '2026-12-19'
+        role: project_path, which the default sub leads with, names the fork
+      - source: https://docs.gitlab.com/ci/secrets/id_token_authentication/
+        quote: Namespace ID of the project running the job. In a merge request pipeline, this is the namespace
+          ID of the source project.
+        verified_at: '2026-12-19'
+        role: namespace_id names the fork's namespace
+      - source: https://docs.gitlab.com/ci/secrets/id_token_authentication/
+        quote: Namespace path of the project running the job. In a merge request pipeline, this is the namespace
+          path of the source project.
+        verified_at: '2026-12-19'
+        role: namespace_path names the fork's namespace
+      - source: https://docs.gitlab.com/ci/secrets/id_token_authentication/
+        quote: ID of the project that contains the source code. In a merge request pipeline, this is the ID of
+          the source project of the merge request.
+        verified_at: '2026-12-19'
+        role: source_project_id, and the other source_ claims, name the fork
+      runs_in_parent:
+      - source: https://docs.gitlab.com/ci/pipelines/merge_request_pipelines/
+        quote: Is created and runs in the parent (target) project, not the fork (source) project.
+        verified_at: '2026-12-19'
+        role: 'GitLab: a member of the parent can run the fork''s merge request pipeline in the parent'
+      - source: https://docs.gitlab.com/ci/pipelines/merge_request_pipelines/
+        quote: Uses the CI/CD configuration present in the fork project’s branch.
+        verified_at: '2026-12-19'
+        role: and that pipeline runs the fork's configuration
+      names_the_parent:
+      - source: https://docs.gitlab.com/ci/secrets/id_token_authentication/
+        quote: ID of the project running the job. Use this to scope to the project by ID.
+        verified_at: '2026-12-19'
+        role: job_project_id, and the other job_ claims, name the project the job runs in, the parent there
+      note: in a merge request pipeline from a fork, project_id, project_path, namespace_id, namespace_path and the
+        source_ claims name the fork wherever the pipeline runs, and so does the default sub; the job_ claims name
+        the project the job runs in, which is the parent when a member of the parent runs it there with the
+        fork's configuration
+    namespace_path:
+      claim:
+        source: https://docs.gitlab.com/ci/secrets/id_token_authentication/
+        quote: Namespace path of the project running the job. In a merge request pipeline, this is the namespace
+          path of the source project.
+        verified_at: '2026-12-19'
+      subgroup:
+        source: https://docs.gitlab.com/user/namespace/
+        quote: A group named alex-team with a subgroup named marketing. https://gitlab.example.com/alex-team/marketing
+          alex-team/marketing
+        verified_at: '2026-12-19'
+        role: 'GitLab''s table of namespaces as the page renders it: a subgroup''s namespace is its group''s path,
+          a / and its own'
+      note: not a tenancy claim. It names the owner up to the first /, and whole only where the project's namespace
+        is at the top; a subgroup's path holds a /, which no owner's name holds, so read whole as an owner's name
+        it would name nobody
+    sources:
+    - https://docs.gitlab.com/ci/secrets/id_token_authentication/
+    - https://docs.gitlab.com/ci/cloud_services/aws/
+    - https://docs.gitlab.com/ci/pipelines/merge_request_pipelines/
+    - https://docs.gitlab.com/api/projects/
+    - https://docs.gitlab.com/user/namespace/
+    - https://docs.gitlab.com/user/group/
+    - https://docs.gitlab.com/user/reserved_names/
+    - https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html
+    - https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_oidc_secure-by-default.html
 - name: Gitea / Forgejo Actions
   category: ci
   issuer: https://<instance-host>

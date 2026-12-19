@@ -744,10 +744,15 @@ def multivalued_sentence(key):
                       r'meaning that you test it in a policy using condition set operators\.')
 
 
-def check_aws_condition_keys(c, a, pinned):
+def check_aws_condition_keys(c, a, pinned, provider):
     """The condition keys AWS documents for the issuer, each with the claim
     AWS reads it from, tied to the table row that maps it as the page renders
-    it. A key AWS writes out in an example policy with no row names no claim,
+    it: a row of a condition-key tab, which gives the key and then the claim,
+    or a row of AWS's table of identity-provider controls, which gives the
+    claim that carries the issuer's tenancy and then the key a trust policy
+    must test for it, written after provider, the name AWS gives the issuer's
+    provider, and a colon, as gitlab.com:sub. A key AWS writes out in an
+    example policy with no row names no claim,
     so it is not listed: a reader would have to take the key's name for its
     claim. A claim written unverified is one no page says the issuer's tokens
     carry as AWS's table spells it: the key keeps that spelling in
@@ -813,7 +818,8 @@ def check_aws_condition_keys(c, a, pinned):
             c.fail(kw, f"{k['key']!r} is listed twice")
         seen.add(k['key'])
         spelling = k['table_claim'] if unread else k['claim']
-        if not any(f"{k['key']} {spelling}" in q for q in quotes):
+        rows = (f"{k['key']} {spelling}", f"{spelling} {provider}:{k['key']}")
+        if not any(row in q for q in quotes for row in rows):
             c.fail(kw, f"no quoted row shows {k['key']!r} carrying {spelling!r}")
         if not unread and ('table_claim' in k or 'why' in k):
             c.fail(kw, "table_claim and why are written only beside an unverified claim")
@@ -1012,7 +1018,9 @@ def check_entry(e):
             if tc.get('value') == 'verified' else set()
         if sf.get('value') == 'verified' and sf.get('forms'):
             pinned.add('sub')
-        check_aws_condition_keys(c, e['aws_condition_keys'], pinned)
+        # AWS names an OIDC provider by its issuer's URL without https://.
+        provider = str(e.get('issuer') or '').removeprefix('https://').removesuffix('/')
+        check_aws_condition_keys(c, e['aws_condition_keys'], pinned, provider)
     if 'aws_identity_provider_controls' in e:
         ak = e.get('aws_condition_keys') or {}
         documented = {k.get('key') for k in ak.get('keys') or [] if isinstance(k, dict)} \

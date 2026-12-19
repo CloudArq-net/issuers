@@ -78,7 +78,12 @@ does.
 **`tenancy_claims`** — which claims name a tenant: an owner, a repository or an
 enterprise. Each has a `kind` (a `name` can be released and taken by someone else; an
 `id` cannot) and says whether it is `multi_valued`; a claim that lists several values
-pins nothing. A claim not listed names no tenant.
+pins nothing. A claim not listed names no tenant. GitLab.com's are `namespace_id`, the
+namespace a project is in, and `project_path` and `project_id`, the project by path and by ID.
+`namespace_path` is not one: a subgroup's path is its group's, a `/` and its own, and no
+owner's name holds a `/`. In a merge request pipeline, GitLab says these claims name the
+source project, which for a merge request from a fork is the fork, wherever the pipeline
+runs; the entry's `research` keeps those sentences.
 
 **`not_tenancy`** — claims that look like tenants and are never read as naming one, each
 with the vendor's sentence and why. Most name something else: GitHub's `job_workflow_ref`
@@ -99,14 +104,20 @@ to require one, the key-colon-value subjects it prints for other templates, and 
 encoding of a colon inside a value. `never_pin` lists leading literals whose subjects name
 no tenant of the token's, `job_workflow_ref:` first. A subject led by a literal the entry
 does not list names no tenant. HCP Terraform's two forms, a workspace run's and a module
-test run's, lead with `organization:` and the organization's name.
+test run's, lead with `organization:` and the organization's name. GitLab.com's default
+leads with `project_path:` and the project's path, whose owner, the user or group at the top
+of the path, ends at the first `/`; a project may lead it with `project_id:` instead. GitLab
+prints no subject led by the `job_` or `source_` claims a project may also choose, so no form
+reads one.
 
 **`owner_charset`** — the characters an owner name can hold. A delimiter outside the set
 cannot occur inside a name, which is what lets a `sub` prefix pin an owner. GitHub's is
 letters, digits and dashes, plus the underscore of managed users, from GitHub's sentences
 and one of AWS's, which the census labels as AWS's. HCP Terraform's is numbers, letters,
 underscores and hyphens, from HashiCorp's sentence. HashiCorp does not say which letters
-and numbers: reading them as ASCII is the census's, not HashiCorp's words.
+and numbers: reading them as ASCII is the census's, not HashiCorp's words. GitLab.com's is
+letters (a-zA-Z), digits (0-9), underscores, dots and dashes, from GitLab's rule for usernames
+and group slugs.
 
 **`repository_charset`** — the characters a repository's name can hold, in `owner_charset`'s
 shape. A character outside the set occurs in no repository's name. GitHub's is ASCII letters,
@@ -162,7 +173,9 @@ instance's own URL as their issuer.
 
 **`aws_condition_keys`** — the condition keys AWS documents for the issuer, from AWS's
 reference for OIDC condition keys: its Default tab for an issuer with no tab of its own,
-and the issuer's own tab where it has one. Each key carries the `claim` AWS's table says
+and the issuer's own tab where it has one. A key a tab does not list may rest on AWS's table
+of identity-provider controls, whose row gives the issuer's tenancy claim and then the key a
+trust policy must test for it, as `gitlab.com:sub`. Each key carries the `claim` AWS's table says
 AWS reads it from, which is not always the key's own name: on the Default tab `oaud` reads
 `aud`, and `aud` reads `azp`, or `aud` when the token sets no `azp`, which the key's
 `fallback_claim` records. GitHub's tab has `repository_owner_id` and no `repository_owner`.
@@ -171,13 +184,15 @@ Google's `google/organization_number` has no `claim`: AWS's table spells it
 inside a `google` claim, and no page says which AWS reads, so the key keeps AWS's spelling in
 `table_claim` and gives a reader no claim to look up.
 AWS does not document what a condition on a key it does not list tests; read as unread,
-such a condition never pins and never narrows, whichever it tests. Recorded for 14 of the
+such a condition never pins and never narrows, whichever it tests. Recorded for 15 of the
 17 researched entries. GitHub's enterprise path reads `unverified`: AWS names a condition
-key by the provider, and no AWS sentence names a provider at that path. GitLab.com and
-Buildkite read `unverified` because this release researched them for `anonymous_tokens`
-alone, not because AWS does not read their tokens: AWS's reference has a tab for GitLab.com
-and one for Buildkite. HCP Terraform has no tab of its own, so its keys are the Default
-tab's. `aws_maps_condition_key` and `AWSMapsConditionKey`
+key by the provider, and no AWS sentence names a provider at that path. Buildkite reads
+`unverified` because this release researched it for `anonymous_tokens` alone, not because
+AWS does not read its tokens: AWS's reference has a tab for it. HCP Terraform has no tab of
+its own, so its keys are the Default tab's. GitLab.com's are the nine of its tab, which lists
+neither `sub` nor `aud`, and `sub`, which AWS's table of identity-provider controls names as
+GitLab's tenancy claim. No AWS page names `gitlab.com:aud`, so it is not listed, although
+GitLab's page says AWS supports it. `aws_maps_condition_key` and `AWSMapsConditionKey`
 answer whether a key is one, and `aws_condition_key` and `AWSConditionKey` return its
 record; both compare names without ASCII case, as AWS does.
 
@@ -247,9 +262,8 @@ absent, and every reader in both packages answers it the cautious way:
   census does not hold at all is unsurveyed, which is never the same as safe.
 
 An entry with `researched: not_in_this_release` holds `unverified` in every tenancy field.
-GitLab.com and Buildkite were researched for `anonymous_tokens` alone, and it is
-`unverified`: the research recorded who can open an account there, not that a token needs
-one.
+GitLab.com's and Buildkite's `anonymous_tokens` read `unverified`: the research recorded who
+can open an account there, not that a token needs one. Buildkite was researched for it alone.
 
 ## `unverified` never means absent
 

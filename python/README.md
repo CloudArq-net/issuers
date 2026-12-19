@@ -86,8 +86,10 @@ the page, the sentence verbatim, and the date it was read.
   reads `azp`, or `aud`). GitHub's tab has `repository_owner_id` and no `repository_owner`.
   Google's `google/organization_number` has no `claim`, only AWS's spelling in `table_claim`:
   Google's reference prints the number inside a `google` claim, and no page says which AWS
-  reads. AWS does not document what a condition on a key it does not list tests; read as
-  unread, such a condition never pins and never narrows, whichever it tests. Each key says
+  reads. GitLab.com's `sub` rests on AWS's table of identity-provider controls, which names it
+  as GitLab's tenancy claim; its tab lists nine keys and no `sub`. AWS does not document what a
+  condition on a key it does not list tests; read as unread, such a condition never pins and
+  never narrows, whichever it tests. Each key says
   whether it is `multivalued`: `amr` is, on AWS's sentence "The key is multivalued, meaning
   that you test it in a policy using condition set operators.", since a signed-in user's
   `amr` holds `authenticated` and the login provider; every other key reads `unverified`.
