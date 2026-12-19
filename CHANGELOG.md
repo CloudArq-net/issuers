@@ -26,7 +26,8 @@
   its own name, and `sub`, which the tab does not list and AWS's table of identity-provider
   controls names as GitLab's tenancy claim, with `gitlab.com:sub` the key that tests it. No AWS
   page names `gitlab.com:aud`, so it is not listed and a condition on it reads as unread; GitLab's
-  sentence that AWS supports it is kept beside the keys. The build now ties a key to a quoted row
+  sentence that `sub` and `aud` are AWS condition keys for GitLab Self-Managed and Dedicated is
+  kept beside the keys. The build now ties a key to a quoted row
   of either table: a tab's, the key and then the claim, or the identity-provider controls', the
   claim and then the key after the provider's name and a colon.
 - **Merge requests from a fork.** GitLab.com's `research` records, on GitLab's sentences, that

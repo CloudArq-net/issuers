@@ -2191,8 +2191,8 @@ issuers:
       quote: For GitLab Self-Managed and GitLab Dedicated, only the sub and aud claims are supported as AWS condition
         keys.
       verified_at: '2026-12-19'
-      role: 'GitLab, not AWS: it says AWS reads sub and aud for every GitLab instance; no AWS page names
-        gitlab.com:aud or the claim AWS reads it from'
+      role: 'GitLab, not AWS: it names aud an AWS condition key for its Self-Managed and Dedicated instances;
+        no AWS page names gitlab.com:aud or the claim AWS reads it from'
     note: AWS's GitLab.com tab lists nine keys and neither sub nor aud. sub rests on AWS's table of identity-provider
       controls, which names sub as GitLab's tenancy claim and gitlab.com:sub as the key that tests it. No AWS
       page names gitlab.com:aud, so aud is not listed, and a condition on it reads as unread
