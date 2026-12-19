@@ -77,7 +77,7 @@ __all__ = [
     "host_of",
 ]
 
-__version__ = "0.3.1"
+__version__ = "0.3.2"
 
 _DATA = Path(__file__).with_name("issuers.json")
 
