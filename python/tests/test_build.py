@@ -47,6 +47,14 @@ NESTED_ROW = {"source": "https://example.com/keys", "quote": "Condition key Clai
               "verified_at": "2026-09-23"}
 UNREAD_KEY = {"key": "org/number", "claim": "unverified", "table_claim": "org:number",
               "why": "the issuer's own page prints the number inside an org claim", "multivalued": "unverified"}
+# A row of AWS's table of identity-provider controls as its page renders it:
+# the provider, its issuer, the claim that carries its tenancy, then the
+# condition key a trust policy must test, written <provider>:<key>. It ties a
+# key the issuer's tab does not list to the claim it tests.
+CONTROLS_ROW = {"source": "https://example.com/controls",
+                "quote": "Example https://token.example.com project token.example.com:project",
+                "verified_at": "2026-12-19"}
+CONTROLS_KEY = {"key": "project", "claim": "project", "multivalued": "unverified"}
 TENANCY_FIELDS = ("anonymous_tokens", "tenancy_claims", "not_tenancy", "subject_forms", "owner_charset",
                   "names_unique_regardless_of_case", "match", "tenant_membership", "built_in", "accounts",
                   "aws_condition_keys", "aws_identity_provider_controls", "multi_valued_claims",
@@ -311,6 +319,15 @@ REFUSALS = {
         {"key": "extra", "claim": "extra", "multivalued": "unverified"}), "no quoted row shows 'extra' carrying 'extra'"),
     "a condition key with a claim no row gives it": (put(f"{SHARED}.aws_condition_keys.keys.0", "claim", "subject"),
                                                     "no quoted row shows 'sub' carrying 'subject'"),
+    "a condition key another provider's row of identity-provider controls shows": (
+        lambda doc: at(doc, f"{SHARED}.aws_condition_keys.keys").append(dict(CONTROLS_KEY))
+        or at(doc, f"{SHARED}.aws_condition_keys.evidence").append(
+            {**CONTROLS_ROW, "quote": "Other https://other.example.net project other.example.net:project"}),
+        "no quoted row shows 'project' carrying 'project'"),
+    "a condition key a row of identity-provider controls gives another claim": (
+        lambda doc: at(doc, f"{SHARED}.aws_condition_keys.keys").append({**CONTROLS_KEY, "claim": "repo"})
+        or at(doc, f"{SHARED}.aws_condition_keys.evidence").append(dict(CONTROLS_ROW)),
+        "no quoted row shows 'project' carrying 'repo'"),
     "a condition key recorded without its claim, although an example writes it out": (
         lambda doc: at(doc, f"{SHARED}.aws_condition_keys.keys").append({"key": "email"})
         or at(doc, f"{SHARED}.aws_condition_keys.evidence").append(KEYS_EXAMPLE), "missing 'claim'"),
@@ -648,6 +665,21 @@ def test_a_key_s_claim_may_be_unverified_beside_aws_s_spelling(tmp_path):
     assert census["issuers"][0]["aws_condition_keys"]["keys"][-1] == UNREAD_KEY
     sub = json.loads((tree / "tenancy" / "tenancy.json").read_text(encoding="utf-8"))
     assert sub["issuers"][0]["aws_condition_keys"][-1] == {"key": "org/number", "table_claim": "org:number"}
+
+
+def test_a_key_may_rest_on_aws_s_row_of_identity_provider_controls(tmp_path):
+    """A key the issuer's tab does not list, which AWS's table of
+    identity-provider controls names as the key a trust policy must test for
+    the issuer's tenancy claim, reads that claim: the row shows the claim and
+    then the key, written after the provider's name and a colon."""
+    doc = valid_census()
+    keys = doc["issuers"][0]["aws_condition_keys"]
+    keys["keys"].append(dict(CONTROLS_KEY))
+    keys["evidence"].append(dict(CONTROLS_ROW))
+    status, err, tree = build(tmp_path, doc)
+    assert status == 0, err
+    sub = json.loads((tree / "tenancy" / "tenancy.json").read_text(encoding="utf-8"))
+    assert sub["issuers"][0]["aws_condition_keys"][-1] == {"key": "project", "claim": "project"}
 
 
 def test_a_multivalued_key_says_so_whatever_its_claim(tmp_path):

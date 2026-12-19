@@ -424,7 +424,8 @@ func TestAWSConditionKeysAreRecordedPerIssuer(t *testing.T) {
 		"https://oidc.circleci.com/org/<organization_id>": {"oidc.circleci.com/project-id": {true, true}, "aud": {false, true},
 			"sub": {false, true}},
 		"https://accounts.google.com": {"google/organization_number": {true, true}, "sub": {true, true}},
-		"https://gitlab.com":          {"sub": {false, false}},
+		"https://gitlab.com": {"sub": {true, true}, "namespace_id": {true, true}, "runner_environment": {true, true},
+			"aud": {false, true}, "namespace_path": {false, true}},
 	} {
 		e := find(t, issuer)
 		for key, want := range keys {
@@ -474,8 +475,8 @@ func TestEveryConditionKeyCarriesItsClaim(t *testing.T) {
 			}
 		}
 	}
-	if examined != 71 {
-		t.Fatalf("examined %d condition keys; the census records 71 for the issuers whose keys it verified", examined)
+	if examined != 81 {
+		t.Fatalf("examined %d condition keys; the census records 81 for the issuers whose keys it verified", examined)
 	}
 }
 
@@ -494,6 +495,7 @@ func TestAWSReadsEachConditionKeyFromItsClaim(t *testing.T) {
 			"google/organization_number": {Key: "google/organization_number", TableClaim: "google:organization_number"}},
 		entra:                            {"aud": defaultAud, "oaud": oaud},
 		"cognito-identity.amazonaws.com": {"aud": {Key: "aud", Claim: "aud"}, "oaud": oaud},
+		"https://gitlab.com":             {"sub": {Key: "sub", Claim: "sub"}, "project_id": {Key: "project_id", Claim: "project_id"}},
 		"www.amazon.com":                 {"sub": {Key: "sub", Claim: "User ID"}},
 	} {
 		e := find(t, issuer)
@@ -507,7 +509,7 @@ func TestAWSReadsEachConditionKeyFromItsClaim(t *testing.T) {
 	// example but maps to no claim in a table, and any key of an issuer whose
 	// keys are not recorded read no claim at all.
 	for issuer, key := range map[string]string{github: "repository_owner",
-		"https://oidc.circleci.com/org/<organization_id>": "aud", githubEnt: "oaud", "https://gitlab.com": "sub"} {
+		"https://oidc.circleci.com/org/<organization_id>": "aud", githubEnt: "oaud", "https://gitlab.com": "aud"} {
 		if got, ok := find(t, issuer).AWSConditionKey(key); ok || got != (ConditionKey{}) {
 			t.Errorf("%s AWSConditionKey(%q) = %+v, %v; want nothing", issuer, key, got, ok)
 		}
@@ -602,8 +604,8 @@ func TestAWSDocumentsWhichConditionKeysAreMultivalued(t *testing.T) {
 	if !slices.Equal(slices.Sorted(slices.Values(carrying)), slices.Sorted(slices.Values(amrIssuers))) {
 		t.Errorf("the issuers whose amr the sub-package carries: %q; want %q", carrying, amrIssuers)
 	}
-	if examined != 71 {
-		t.Fatalf("examined %d condition keys; the census records 71", examined)
+	if examined != 81 {
+		t.Fatalf("examined %d condition keys; the census records 81", examined)
 	}
 	// A key AWS does not document, and any key of an issuer whose keys are not
 	// recorded, is not known either.
@@ -797,8 +799,8 @@ func TestTheResearchedFactsReachTheSubPackage(t *testing.T) {
 		}
 	}
 
-	// GitLab.com and Buildkite carry anonymous_tokens only, and no sentence in
-	// this release settles it. HCP Terraform's no rests on a chain.
+	// No sentence in this release settles GitLab.com's or Buildkite's
+	// anonymous_tokens. HCP Terraform's no rests on a chain.
 	for issuer, want := range map[string]string{
 		"cognito-identity.amazonaws.com": "yes",
 		"www.amazon.com":                 "no",
@@ -834,6 +836,29 @@ func TestTheResearchedFactsReachTheSubPackage(t *testing.T) {
 	}
 	if k, ok := hcp.AWSConditionKey("aud"); !ok || k.Claim != "azp" || k.FallbackClaim != "aud" {
 		t.Errorf("HCP Terraform AWSConditionKey(aud) = %+v, %v; the Default tab reads azp, or aud where azp is not set", k, ok)
+	}
+	// GitLab.com's default subject leads with project_path: and the path,
+	// whose owner ends at the first /, which no owner's name holds; a project
+	// may lead it with project_id: instead. Its tokens name the namespace by
+	// ID and the project by path and by ID. namespace_path is not among them:
+	// a subgroup's holds a /, so read whole it names no owner.
+	gitlab := find(t, "https://gitlab.com")
+	if want := []SubjectForm{
+		{LeadingLiteral: "project_path:", OwnerParts: []Part{{Kind: "name", DelimiterAfter: "/"}}},
+		{LeadingLiteral: "project_id:", RepositoryParts: []Part{{Kind: "id", DelimiterAfter: ":"}}},
+	}; !reflect.DeepEqual(gitlab.SubjectForms, want) {
+		t.Errorf("GitLab.com subject forms = %+v, want %+v", gitlab.SubjectForms, want)
+	}
+	if want := []Claim{
+		{Claim: "namespace_id", Kind: "id", Scope: "owner", Immutable: "yes"},
+		{Claim: "project_path", Kind: "name", Scope: "repository", Immutable: "no"},
+		{Claim: "project_id", Kind: "id", Scope: "repository", Immutable: "yes"},
+	}; !reflect.DeepEqual(gitlab.TenancyClaims, want) {
+		t.Errorf("GitLab.com tenancy claims = %+v, want %+v", gitlab.TenancyClaims, want)
+	}
+	if want := []string{"A-Z", "a-z", "0-9", "_", ".", "-"}; !slices.Equal(gitlab.OwnerNameCharacters, want) ||
+		gitlab.OwnerNameMayContain('/') {
+		t.Errorf("GitLab.com owner name characters = %q, want %q", gitlab.OwnerNameCharacters, want)
 	}
 	// A pool id in aud pins the pool, never who can get into it, so Cognito
 	// names no tenant by any claim.

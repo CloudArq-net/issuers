@@ -744,7 +744,8 @@ var recorded = map[string]struct {
 	"GitHub Actions (enterprise issuer path)": {map[string]int{"accounts": 1, "anonymous_tokens": 7,
 		"aws_condition_keys": 6, "match": 7, "tenant_membership": 1},
 		[]string{"population", "sources"}},
-	"GitLab.com": {map[string]int{}, nil},
+	"GitLab.com": {map[string]int{"aws_condition_keys": 7, "owner_charset": 4, "research": 11, "subject_forms": 4,
+		"tenancy_claims": 8}, []string{"fork_merge_requests", "namespace_path", "sources"}},
 	"HCP Terraform (Terraform Cloud)": {map[string]int{"accounts": 6, "anonymous_tokens": 3, "aws_condition_keys": 4,
 		"owner_charset": 1, "subject_forms": 2, "tenancy_claims": 3}, nil},
 	"Spacelift": {map[string]int{"anonymous_tokens": 1, "aws_condition_keys": 4, "match": 1, "tenant_membership": 2},
@@ -1667,11 +1668,11 @@ func TestHCPTerraformIsReadByAWSsDefaultTabAndPinsItsOrganization(t *testing.T) 
 	}
 }
 
-// GitLab.com and Buildkite are researched for anonymous_tokens only. The
+// GitLab.com and Buildkite were researched for anonymous_tokens. The
 // research recorded who can open an account, not that tokens need one, so
-// the value is unverified and says why, and every other tenancy field is
+// the value is unverified and says why. Buildkite's other tenancy fields are
 // unverified too.
-func TestGitLabAndBuildkiteCarryAnonymousTokensOnly(t *testing.T) {
+func TestBuildkiteCarriesAnonymousTokensOnly(t *testing.T) {
 	for _, name := range []string{"GitLab.com", "Buildkite"} {
 		e := byName(t, name, "")
 		if e.Researched != "in_release" || e.AnonymousTokens.Value != "unverified" || e.AnonymousTokens.WhyUnverified == "" {
@@ -1680,15 +1681,121 @@ func TestGitLabAndBuildkiteCarryAnonymousTokensOnly(t *testing.T) {
 		if anonymous, known := e.Tenancy().IssuesAnonymousTokens(); !anonymous || known {
 			t.Errorf("%s: IssuesAnonymousTokens() = %v, %v; unverified reads as may", name, anonymous, known)
 		}
-		for field, v := range map[string]string{"tenancy_claims": e.TenancyClaims.Value, "not_tenancy": e.NotTenancy.Value,
-			"subject_forms": e.SubjectForms.Value, "owner_charset": e.OwnerCharset.Value,
-			"repository_charset": e.RepositoryCharset.Value, "match": e.Match.Value,
-			"tenant_membership": e.TenantMembership.Value, "names_unique_regardless_of_case": e.NamesUniqueRegardlessOfCase.Value,
-			"built_in": e.BuiltIn.Value} {
-			if v != "unverified" {
-				t.Errorf("%s: %s is %q; only anonymous_tokens was researched", name, field, v)
-			}
+	}
+	e := byName(t, "Buildkite", "")
+	for field, v := range map[string]string{"tenancy_claims": e.TenancyClaims.Value, "not_tenancy": e.NotTenancy.Value,
+		"subject_forms": e.SubjectForms.Value, "owner_charset": e.OwnerCharset.Value,
+		"repository_charset": e.RepositoryCharset.Value, "match": e.Match.Value,
+		"tenant_membership": e.TenantMembership.Value, "names_unique_regardless_of_case": e.NamesUniqueRegardlessOfCase.Value,
+		"built_in": e.BuiltIn.Value} {
+		if v != "unverified" {
+			t.Errorf("Buildkite: %s is %q; only anonymous_tokens was researched", field, v)
 		}
+	}
+}
+
+// GitLab.com's tokens name the project and the namespace it is in, and its
+// subject leads with project_path: and the project's path, or, where a
+// project chooses, with project_id: and its ID. A path leads with the
+// namespace at its top, a user's or a group's, whose name ends at the first
+// /, the one character GitLab's names and slugs never hold. namespace_path
+// names a subgroup by its group's path, a / and its own, so read whole it
+// names no owner, and it is kept in research with the sentences that say so.
+// AWS's GitLab.com tab lists nine keys and no sub; sub rests on AWS's table
+// of identity-provider controls, and aud, which no AWS page names for
+// GitLab.com, is not listed. In a merge request pipeline from a fork, the
+// project and namespace claims name the fork, on GitLab's sentences.
+func TestGitLabComPinsItsNamespaceAndProject(t *testing.T) {
+	const (
+		idToken  = "https://docs.gitlab.com/ci/secrets/id_token_authentication/"
+		mrPages  = "https://docs.gitlab.com/ci/pipelines/merge_request_pipelines/"
+		controls = "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_oidc_secure-by-default.html"
+	)
+	e := byName(t, "GitLab.com", "")
+	tg := e.Tenancy()
+	want := []tenancy.Claim{{Claim: "namespace_id", Kind: "id", Scope: "owner", Immutable: "yes"},
+		{Claim: "project_path", Kind: "name", Scope: "repository", Immutable: "no"},
+		{Claim: "project_id", Kind: "id", Scope: "repository", Immutable: "yes"}}
+	if !reflect.DeepEqual(tg.TenancyClaims, want) {
+		t.Errorf("GitLab.com: tenancy claims %+v, want %+v", tg.TenancyClaims, want)
+	}
+	for _, c := range e.TenancyClaims.Claims {
+		if !strings.HasPrefix(c.Evidence.Source, idToken) {
+			t.Errorf("GitLab.com: %s rests on %s, not GitLab's ID token page", c.Claim, c.Evidence.Source)
+		}
+	}
+	wantForms := []tenancy.SubjectForm{
+		{LeadingLiteral: "project_path:", OwnerParts: []tenancy.Part{{Kind: "name", DelimiterAfter: "/"}}},
+		{LeadingLiteral: "project_id:", RepositoryParts: []tenancy.Part{{Kind: "id", DelimiterAfter: ":"}}}}
+	if !reflect.DeepEqual(tg.SubjectForms, wantForms) || e.SubjectForms.Customisable != "yes" {
+		t.Errorf("GitLab.com: subject forms %+v, customisable %q; want %+v, customisable", tg.SubjectForms,
+			e.SubjectForms.Customisable, wantForms)
+	}
+	if f := e.SubjectForms.Forms; len(f) == 0 ||
+		f[0].Evidence.Quote != "Defaults to project_path:{group}/{project}:ref_type:{type}:ref:{branch_name}." {
+		t.Errorf("GitLab.com: the default form does not quote GitLab's sub claim: %+v", f)
+	}
+	if want := []string{"A-Z", "a-z", "0-9", "_", ".", "-"}; !slices.Equal(tg.OwnerNameCharacters, want) ||
+		tg.OwnerNameMayContain('/') || tg.OwnerNameMayContain(':') || !tg.OwnerNameMayContain('.') {
+		t.Errorf("GitLab.com: owner name characters %q; want %q, which hold no / and no colon", tg.OwnerNameCharacters, want)
+	}
+	if !strings.Contains(quotes(e.OwnerCharset.Evidence...),
+		"Must contain only letters (a-zA-Z), digits (0-9), underscores (_), dots (.), or dashes (-).") {
+		t.Error("GitLab.com: owner_charset does not quote GitLab's rule for usernames and group slugs")
+	}
+	var keys []string
+	for _, k := range tg.AWSConditionKeys {
+		keys = append(keys, k.Key)
+	}
+	if want := []string{"namespace_id", "project_id", "user_id", "user_login", "user_email", "user_access_level",
+		"ref_protected", "pipeline_source", "runner_environment", "sub"}; !slices.Equal(keys, want) {
+		t.Errorf("GitLab.com: AWS condition keys %q, want %q", keys, want)
+	}
+	if k, ok := tg.AWSConditionKey("sub"); !ok || k != (tenancy.ConditionKey{Key: "sub", Claim: "sub"}) {
+		t.Errorf("GitLab.com: sub reads %+v, %v; AWS's table of identity-provider controls names sub as its tenancy claim", k, ok)
+	}
+	if mapped, known := tg.AWSMapsConditionKey("aud"); mapped || !known {
+		t.Errorf("GitLab.com: aud mapped %v, known %v; no AWS page names gitlab.com:aud", mapped, known)
+	}
+	row := false
+	for _, f := range e.AWSConditionKeys.Evidence {
+		row = row || f.Source == controls && f.Quote == "GitLab https://gitlab.com sub gitlab.com:sub"
+	}
+	if !row {
+		t.Error("GitLab.com: the keys do not quote GitLab's row in AWS's table of identity-provider controls")
+	}
+	if !strings.Contains(quotes(e.AWSConditionKeys.Context...), "only the sub and aud claims are supported as AWS condition keys") {
+		t.Error("GitLab.com: GitLab's sentence that AWS reads aud is not kept beside the keys")
+	}
+	if slices.ContainsFunc(tg.TenancyClaims, func(c tenancy.Claim) bool { return c.Claim == "namespace_path" }) {
+		t.Error("GitLab.com: namespace_path pins an owner, although a subgroup's path holds a /")
+	}
+	read := map[string][]Fact{}
+	researchFacts(e.Research, "research", read)
+	var fork, path []Fact
+	for where, fs := range read {
+		switch {
+		case strings.HasPrefix(where, "research.fork_merge_requests"):
+			fork = append(fork, fs...)
+		case strings.HasPrefix(where, "research.namespace_path"):
+			path = append(path, fs...)
+		}
+	}
+	for _, want := range []Fact{
+		{Source: mrPages, Quote: "Is created and runs in the fork (source) project, not the parent (target) project."},
+		{Source: mrPages, Quote: "Is created and runs in the parent (target) project, not the fork (source) project."},
+		{Source: idToken, Quote: "ID of the project running the job. In a merge request pipeline, this is the ID of the source project."},
+		{Source: idToken, Quote: "Path of the project running the job. In a merge request pipeline, this is the path of the source project."},
+		{Source: idToken, Quote: "Namespace ID of the project running the job. In a merge request pipeline, this is the namespace ID of the source project."},
+		{Source: idToken, Quote: "Namespace path of the project running the job. In a merge request pipeline, this is the namespace path of the source project."},
+		{Source: idToken, Quote: "ID of the project running the job. Use this to scope to the project by ID."},
+	} {
+		if !slices.ContainsFunc(fork, func(f Fact) bool { return f.Source == want.Source && f.Quote == want.Quote }) {
+			t.Errorf("GitLab.com: research does not record, of a fork's merge request, %q from %s", want.Quote, want.Source)
+		}
+	}
+	if !strings.Contains(quotes(path...), "alex-team/marketing") {
+		t.Errorf("GitLab.com: research does not keep the sentence that a subgroup's namespace path holds a /: %q", quotes(path...))
 	}
 }
 
@@ -1923,8 +2030,8 @@ func TestEachMultivaluedKeyRestsOnAWSsSentence(t *testing.T) {
 			}
 		}
 	}
-	if multivalued != 11 || unverified != 60 {
-		t.Fatalf("examined %d keys recorded multivalued and %d recorded unverified; the census records 11 and 60",
+	if multivalued != 11 || unverified != 70 {
+		t.Fatalf("examined %d keys recorded multivalued and %d recorded unverified; the census records 11 and 70",
 			multivalued, unverified)
 	}
 }

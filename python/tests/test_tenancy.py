@@ -371,6 +371,26 @@ def test_the_researched_facts_are_the_census_s():
     assert (google["value"], google["basis"]) == ("no", "chain")
     cognito = by_name("Amazon Cognito identity pools")
     assert cognito["tenancy_claims"] == {"value": "unverified"}
+
+    # GitLab.com: the default subject leads with project_path: and the path,
+    # whose owner ends at the first /; a project may lead it with project_id:.
+    # namespace_path is not a tenancy claim: a subgroup's holds a /.
+    gitlab = by_name("GitLab.com")
+    forms = [f["leading_literal"] + "".join(" owner " + p["kind"] + p["delimiter_after"] for p in f.get("owner_parts", []))
+             + "".join(" repository " + p["kind"] + p["delimiter_after"] for p in f.get("repository_parts", []))
+             for f in gitlab["subject_forms"]["forms"]]
+    assert forms == ["project_path: owner name/", "project_id: repository id:"]
+    claims = [(c["claim"], c["kind"], c["scope"], c["multi_valued"], c["immutable"])
+              for c in gitlab["tenancy_claims"]["claims"]]
+    assert claims == [
+        ("namespace_id", "id", "owner", "no", "yes"),
+        ("project_path", "name", "repository", "no", "no"),
+        ("project_id", "id", "repository", "no", "yes"),
+    ]
+    assert gitlab["owner_charset"]["characters"] == ["A-Z", "a-z", "0-9", "_", ".", "-"]
+    assert not ci.owner_name_may_contain(gitlab, "/")
+    assert gitlab["anonymous_tokens"]["value"] == "unverified"
+    assert "the namespace path of the source project" in gitlab["research"]["namespace_path"]["claim"]["quote"]
     assert "aud" in {c["claim"] for c in cognito["not_tenancy"]["claims"]}
 
     per_tenant = {
@@ -418,7 +438,8 @@ def test_aws_condition_keys_are_recorded_per_issuer():
         "Amazon Cognito identity pools": {"amr": (True, True), "email": (False, True)},
         "Facebook": {"id": (True, True), "sub": (False, True)},
         "CircleCI": {"oidc.circleci.com/project-id": (True, True), "aud": (False, True), "sub": (False, True)},
-        "GitLab.com": {"sub": (False, False)},
+        "GitLab.com": {"sub": (True, True), "namespace_id": (True, True), "runner_environment": (True, True),
+                       "aud": (False, True), "namespace_path": (False, True)},
     }.items():
         for key, want in keys.items():
             assert ci.aws_maps_condition_key(by_name(name), key) == want, (name, key)
@@ -473,7 +494,7 @@ def test_every_condition_key_carries_its_claim():
     keys = [(e["name"], k) for e in ci.issuers() for k in ci.tenancy(e).get("aws_condition_keys", [])]
     for name, k in keys:
         assert isinstance(k, dict) and k.get("key") and bool(k.get("claim")) != bool(k.get("table_claim")), (name, k)
-    assert len(keys) == 71, f"examined {len(keys)} condition keys; the census records 71"
+    assert len(keys) == 81, f"examined {len(keys)} condition keys; the census records 81"
 
 
 def test_aws_reads_each_condition_key_from_its_claim():
@@ -491,6 +512,7 @@ def test_aws_reads_each_condition_key_from_its_claim():
         "Microsoft Entra ID": {"aud": default_aud, "oaud": oaud},
         "Amazon Cognito identity pools": {"aud": {"key": "aud", "claim": "aud"}, "oaud": oaud},
         "Login with Amazon": {"sub": {"key": "sub", "claim": "User ID"}},
+        "GitLab.com": {"sub": {"key": "sub", "claim": "sub"}, "project_id": {"key": "project_id", "claim": "project_id"}},
     }.items():
         for key, want in keys.items():
             assert ci.aws_condition_key(by_name(name), key) == want, (name, key)
@@ -498,7 +520,7 @@ def test_aws_reads_each_condition_key_from_its_claim():
     # example but maps to no claim in a table, and any key of an issuer whose
     # keys are not recorded read no claim at all.
     for name, key in (("GitHub Actions", "repository_owner"), ("CircleCI", "aud"),
-                      ("GitHub Actions (enterprise issuer path)", "oaud"), ("GitLab.com", "sub")):
+                      ("GitHub Actions (enterprise issuer path)", "oaud"), ("GitLab.com", "aud")):
         assert ci.aws_condition_key(by_name(name), key) is None, (name, key)
     assert ci.aws_condition_key({"name": "x"}, "sub") is None
 
@@ -543,7 +565,7 @@ def test_aws_documents_amr_as_multivalued():
             else:
                 assert "multivalued" not in k and answer == (True, False), (e["name"], k, answer)
     assert carrying == AMR_ISSUERS, carrying ^ AMR_ISSUERS
-    assert examined == 71, f"examined {examined} condition keys; the census records 71"
+    assert examined == 81, f"examined {examined} condition keys; the census records 81"
     # A key AWS does not document for the issuer, and any key of an issuer
     # whose keys are not recorded, is not known either.
     for name, key in (("GitHub Actions", "repository_owner"), ("GitLab.com", "amr"),
