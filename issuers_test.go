@@ -744,7 +744,7 @@ var recorded = map[string]struct {
 	"GitHub Actions (enterprise issuer path)": {map[string]int{"accounts": 1, "anonymous_tokens": 7,
 		"aws_condition_keys": 6, "match": 7, "tenant_membership": 1},
 		[]string{"population", "sources"}},
-	"GitLab.com": {map[string]int{"aws_condition_keys": 7, "owner_charset": 4, "research": 11, "subject_forms": 4,
+	"GitLab.com": {map[string]int{"aws_condition_keys": 10, "owner_charset": 4, "research": 11, "subject_forms": 4,
 		"tenancy_claims": 7}, []string{"fork_merge_requests", "namespace_path", "sources"}},
 	"HCP Terraform (Terraform Cloud)": {map[string]int{"accounts": 6, "anonymous_tokens": 3, "aws_condition_keys": 4,
 		"owner_charset": 1, "subject_forms": 2, "tenancy_claims": 3}, nil},
