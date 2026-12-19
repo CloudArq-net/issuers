@@ -328,6 +328,12 @@ REFUSALS = {
         lambda doc: at(doc, f"{SHARED}.aws_condition_keys.keys").append({**CONTROLS_KEY, "claim": "repo"})
         or at(doc, f"{SHARED}.aws_condition_keys.evidence").append(dict(CONTROLS_ROW)),
         "no quoted row shows 'project' carrying 'repo'"),
+    "a condition key paired with a claim by a row of identity-provider controls that names two": (
+        lambda doc: at(doc, f"{SHARED}.aws_condition_keys.keys").append({**CONTROLS_KEY, "claim": "repo"})
+        or at(doc, f"{SHARED}.aws_condition_keys.evidence").append(
+            {**CONTROLS_ROW, "quote": "Example https://token.example.com project or repo "
+                                      "token.example.com:project or token.example.com:repo"}),
+        "no quoted row shows 'project' carrying 'repo'"),
     "a condition key recorded without its claim, although an example writes it out": (
         lambda doc: at(doc, f"{SHARED}.aws_condition_keys.keys").append({"key": "email"})
         or at(doc, f"{SHARED}.aws_condition_keys.evidence").append(KEYS_EXAMPLE), "missing 'claim'"),
