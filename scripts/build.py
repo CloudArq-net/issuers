@@ -744,21 +744,30 @@ def multivalued_sentence(key):
                       r'meaning that you test it in a policy using condition set operators\.')
 
 
-def check_aws_condition_keys(c, a, pinned, provider):
+def controls_row(issuer, claim, key):
+    """A row of AWS's table of identity-provider controls as the page
+    renders it, quoted whole: the provider's display name, the issuer, the one
+    claim that carries the issuer's tenancy, and the one key a trust policy
+    must test for it, written after the name AWS gives the provider, the
+    issuer without https://, and a colon, as
+    "GitLab https://gitlab.com sub gitlab.com:sub". A row that names two
+    claims and two keys, joined by or, pairs neither claim with a key."""
+    provider = issuer.removeprefix('https://')
+    return re.compile(r'(?:(?!https://)\S+ )+' + re.escape(f"{issuer} {claim} {provider}:{key}"))
+
+
+def check_aws_condition_keys(c, a, pinned, issuer):
     """The condition keys AWS documents for the issuer, each with the claim
     AWS reads it from, tied to the table row that maps it as the page renders
     it: a row of a condition-key tab, which gives the key and then the claim,
-    or a row of AWS's table of identity-provider controls, which gives the
-    claim that carries the issuer's tenancy and then the key a trust policy
-    must test for it, written after provider, the name AWS gives the issuer's
-    provider, and a colon, as gitlab.com:sub. A key AWS writes out in an
-    example policy with no row names no claim,
-    so it is not listed: a reader would have to take the key's name for its
-    claim. A claim written unverified is one no page says the issuer's tokens
-    carry as AWS's table spells it: the key keeps that spelling in
-    table_claim, tied to the row, and says why. A fallback claim, which AWS
-    reads when the token sets no value for the claim, rests on AWS's sentence
-    saying so. A key that names a tenancy claim, or sub where the issuer's
+    or a whole row of AWS's table of identity-provider controls, as
+    controls_row reads it. A key AWS writes out in an example policy with no
+    row names no claim, so it is not listed: a reader would have to take the
+    key's name for its claim. A claim written unverified is one no page says
+    the issuer's tokens carry as AWS's table spells it: the key keeps that
+    spelling in table_claim, tied to the row, and says why. A fallback claim,
+    which AWS reads when the token sets no value for the claim, rests on AWS's
+    sentence saying so. A key that names a tenancy claim, or sub where the issuer's
     subject names a tenant, must carry that claim under its own name, or a pin
     would read another claim's value.
 
@@ -818,8 +827,8 @@ def check_aws_condition_keys(c, a, pinned, provider):
             c.fail(kw, f"{k['key']!r} is listed twice")
         seen.add(k['key'])
         spelling = k['table_claim'] if unread else k['claim']
-        rows = (f"{k['key']} {spelling}", f"{spelling} {provider}:{k['key']}")
-        if not any(row in q for q in quotes for row in rows):
+        row = controls_row(issuer, spelling, k['key'])
+        if not any(f"{k['key']} {spelling}" in q or row.fullmatch(q) for q in quotes):
             c.fail(kw, f"no quoted row shows {k['key']!r} carrying {spelling!r}")
         if not unread and ('table_claim' in k or 'why' in k):
             c.fail(kw, "table_claim and why are written only beside an unverified claim")
@@ -1018,9 +1027,8 @@ def check_entry(e):
             if tc.get('value') == 'verified' else set()
         if sf.get('value') == 'verified' and sf.get('forms'):
             pinned.add('sub')
-        # AWS names an OIDC provider by its issuer's URL without https://.
-        provider = str(e.get('issuer') or '').removeprefix('https://').removesuffix('/')
-        check_aws_condition_keys(c, e['aws_condition_keys'], pinned, provider)
+        issuer = str(e.get('issuer') or '').removesuffix('/')
+        check_aws_condition_keys(c, e['aws_condition_keys'], pinned, issuer)
     if 'aws_identity_provider_controls' in e:
         ak = e.get('aws_condition_keys') or {}
         documented = {k.get('key') for k in ak.get('keys') or [] if isinstance(k, dict)} \

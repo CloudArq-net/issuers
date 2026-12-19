@@ -89,11 +89,13 @@
 #                           fallback_claim where AWS's sentence names the claim it reads when the token
 #                           sets none for that one. Each key's table row, as the page renders it, is
 #                           among the quotes: a condition-key tab's, the key then the claim, or one of
-#                           AWS's table of identity-provider controls, the tenancy claim then
-#                           <provider>:<key>. A claim is unverified when no page says the issuer's
-#                           tokens carry it as the table spells it; the key then keeps that spelling in
-#                           table_claim and says why, and no claim reaches a classifier for it. A key
-#                           AWS writes out only in an example policy names no claim and is not listed.
+#                           AWS's table of identity-provider controls, quoted whole, ending with the
+#                           issuer, its one tenancy claim and <provider>:<key>; a row naming two
+#                           claims joined by or ties neither. A claim is unverified when no page says
+#                           the issuer's tokens carry it as the table spells it; the key then keeps that
+#                           spelling in table_claim and says why, and no claim reaches a classifier for
+#                           it. A key AWS writes out only in an example policy names no claim and is not
+#                           listed.
 #                           What a condition on a key not listed tests, AWS does not document. Each key
 #                           says whether it is multivalued (yes | unverified): yes where AWS's own entry
 #                           for the key, quoted from AWS's page, says "The key is multivalued, meaning
